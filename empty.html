@@ -39,20 +39,37 @@
     .troll-desc {
       font-size: 15px;
       color: var(--text-muted);
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       line-height: 1.6;
     }
+    .troll-stats {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-alt);
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
     .troll-msg {
-      min-height: 24px;
+      min-height: 44px;
       font-size: 14px;
       font-weight: 500;
       color: var(--text);
-      margin-bottom: 20px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
     .troll-actions {
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+    #btnCheckNothing {
+      transition: transform 0.16s ease;
     }
   </style>
 </head>
@@ -63,25 +80,89 @@
     <p class="troll-desc">
       Bạn vừa nhập sai mật khẩu 5 lần liên tiếp rồi đấy. Ở đây không có bí mật hay kho báu gì đâu — chỉ là góc nhỏ để nghe truyện cá nhân thôi.
     </p>
+
+    <div class="troll-stats" id="trollStats">
+      <span>Độ tò mò: <strong id="clickCount">0</strong></span>
+      <span>•</span>
+      <span id="rankLabel">Khách đi lạc</span>
+    </div>
+
     <div id="trollMsg" class="troll-msg"></div>
+
     <div class="troll-actions">
       <button type="button" id="btnCheckNothing" class="btn btn-primary">Bấm thử xem có gì giấu không</button>
+      <button type="button" id="btnSpeakSecret" class="btn">Nghe lời nhắn bí mật của chủ web</button>
       <a href="./index.html" class="btn">Nhớ ra mật khẩu rồi? Quay lại thử</a>
     </div>
   </main>
 
   <script>
     const lines = [
-      'Đã bảo là chả có gì rồi mà vẫn bấm thử!',
-      'Thật sự trống trơn luôn đó, không đùa đâu.',
+      'Cuối cùng cũng bắt được nút rồi... nhưng ở đây vẫn chả có gì!',
+      'Đã bảo là trống trơn rồi mà vẫn bấm thử!',
+      'Thật sự không có kho báu nào đâu, không đùa đấy.',
       'Cố bấm nữa cũng chỉ ra mấy dòng chữ này thôi.',
       'Thôi đi uống miếng nước hoặc hỏi chủ web xin mật khẩu đi bạn ơi.',
-      'Kiên trì thật đấy... nhưng ở đây vẫn không có gì cả.'
+      'Kiên trì thật đấy... nhưng ở đây vẫn hoàn toàn trống rỗng.'
     ];
-    let idx = 0;
-    document.getElementById('btnCheckNothing').onclick = function () {
-      document.getElementById('trollMsg').textContent = lines[idx % lines.length];
-      idx += 1;
+
+    const voiceLines = [
+      'Ở đây thật sự không có gì đâu, bạn đóng tab đi làm việc khác nhé!',
+      'Bạn vừa nhập sai mật khẩu năm lần rồi đó, hỏi chủ web xin mật khẩu đi!',
+      'Đã bảo là không có gì rồi mà vẫn bấm nghe thử, tò mò quá đi thôi!'
+    ];
+
+    const btnCheck = document.getElementById('btnCheckNothing');
+    const btnSpeak = document.getElementById('btnSpeakSecret');
+    const msgEl = document.getElementById('trollMsg');
+    const countEl = document.getElementById('clickCount');
+    const rankEl = document.getElementById('rankLabel');
+
+    let clicks = 0;
+    let dodges = 0;
+    let voiceIdx = 0;
+
+    function getRank(n) {
+      if (n >= 12) return 'Trùm rảnh rỗi';
+      if (n >= 7) return 'Thánh kiên trì';
+      if (n >= 3) return 'Thám tử nghiệp dư';
+      return 'Khách đi lạc';
+    }
+
+    // Runaway button for the first 3 hovers on desktop
+    btnCheck.addEventListener('mouseenter', function () {
+      if (dodges >= 3 || window.innerWidth <= 640) return;
+      dodges += 1;
+      const dx = (Math.random() > 0.5 ? 1 : -1) * (45 + Math.floor(Math.random() * 55));
+      const dy = (Math.random() > 0.5 ? 1 : -1) * (18 + Math.floor(Math.random() * 24));
+      btnCheck.style.transform = `translate(${dx}px, ${dy}px)`;
+      msgEl.textContent = dodges < 3 ? 'Ấy, đừng bấm!' : 'Thôi được rồi, đứng yên cho bấm đó...';
+    });
+
+    btnCheck.onclick = function () {
+      btnCheck.style.transform = 'translate(0, 0)';
+      msgEl.textContent = lines[clicks % lines.length];
+      clicks += 1;
+      countEl.textContent = String(clicks);
+      rankEl.textContent = getRank(clicks);
+    };
+
+    btnSpeak.onclick = function () {
+      const text = voiceLines[voiceIdx % voiceLines.length];
+      voiceIdx += 1;
+      msgEl.textContent = `"${text}"`;
+      if (!window.speechSynthesis) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      const voices = window.speechSynthesis.getVoices() || [];
+      const vi = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('vi'));
+      if (vi) {
+        utter.voice = vi;
+        utter.lang = vi.lang;
+      } else {
+        utter.lang = 'vi-VN';
+      }
+      window.speechSynthesis.speak(utter);
     };
   </script>
 </body>
