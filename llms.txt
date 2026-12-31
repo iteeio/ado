@@ -1,0 +1,13 @@
+# Cổ Thư Các — Nghe Truyện Audio & Đọc Truyện Chữ Offline
+
+> Ứng dụng web miễn phí (PWA) cho phép đọc truyện chữ, nghe truyện audio (Text-to-Speech) tiếng Việt, tự tải truyện từ link hoặc file TXT/EPUB và lưu trữ offline ngay trên trình duyệt điện thoại và máy tính.
+
+## Đường dẫn chính
+- Trang chủ: https://iteeio.github.io/ado/
+- Sitemap: https://iteeio.github.io/ado/sitemap.xml
+
+## Tính năng nổi bật
+- **Nghe truyện audio miễn phí:** Tự động nhận diện thiết bị Android/iOS để dùng giọng tiếng Việt cài sẵn trên máy, hỗ trợ chế độ đọc diễn cảm (lên xuống giọng theo lời thoại và dấu câu), Google Dịch TTS không cần API, Google Cloud TTS và Microsoft Azure Neural.
+- **Đọc truyện chữ & lưu offline:** Lưu truyện vào IndexedDB trên máy, tùy chỉnh giao diện (Giấy dó cổ điển, Sepia, Nền tối), cỡ chữ, kiểu chữ và lưu tiến độ đọc tự động.
+- **Nhập truyện đa nguồn:** Tự động bóc tách chương từ đường dẫn (URL) lên đến 2000 chương/lần, hỗ trợ nút tải tiếp chương mới, nhập file `.txt` và `.epub`, hoặc xuất ra file `.txt`.
+- **Tiện ích chuyên dụng:** Từ điển sửa phát âm TTS, nhạc nền thư giãn offline (tiếng mưa, gió đêm), hẹn giờ tắt, đánh dấu Bookmark, yêu thích và sao lưu/khôi phục JSON.
