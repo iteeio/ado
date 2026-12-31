@@ -110,8 +110,8 @@
         </div>
         <div class="form-row">
           <div class="field">
-            <label for="linkMaxChapters">Số chương muốn lấy liên tiếp (khi nhập 1 link)</label>
-            <input type="number" id="linkMaxChapters" class="input" min="1" max="50" value="5">
+            <label for="linkMaxChapters">Số chương muốn lấy liên tiếp (khi nhập 1 link, tối đa 2000)</label>
+            <input type="number" id="linkMaxChapters" class="input" min="1" max="2000" value="20">
           </div>
           <div class="field">
             <label for="linkProxy">Cổng tải trung gian (CORS Proxy)</label>
@@ -124,7 +124,7 @@
         </div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
           <button type="button" class="btn btn-primary" id="btnFetchLinks">Lấy chương từ Link</button>
-          <button type="button" class="btn hidden" id="btnCancelFetch">Hủy</button>
+          <button type="button" class="btn hidden" id="btnCancelFetch">Dừng & Giữ đã tải</button>
           <button type="button" class="btn" id="btnExportTxt">Tải xuống file .txt</button>
           <span id="fetchStatus" style="font-size:13px;color:var(--text-muted);"></span>
         </div>

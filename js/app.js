@@ -407,16 +407,17 @@
       $('fetchStatus').textContent = 'Đang kết nối...';
 
       try {
-        const chapters = await window.LinkImporter.crawlFromLinks({
+        const { chapters, stoppedReason } = await window.LinkImporter.crawlFromLinks({
           urls,
           maxChapters,
           proxyKey,
+          delayMs: 300,
           signal: fetchAbortCtrl.signal,
           onProgress: (msg) => { $('fetchStatus').textContent = msg; }
         });
 
         if (!chapters.length) {
-          $('fetchStatus').textContent = 'Không tách được nội dung chương (trang có thể chặn proxy hoặc cấu trúc khác).';
+          $('fetchStatus').textContent = stoppedReason || 'Không tách được nội dung chương (trang có thể chặn proxy hoặc cấu trúc khác).';
           return;
         }
 
@@ -425,14 +426,11 @@
         if (!$('impTitle').value.trim()) {
           $('impTitle').value = chapters[0].title.replace(/^chương\s*\d+[:\-\s]*/i, '').trim() || 'Truyện từ Link';
         }
-        $('fetchStatus').textContent = `Đã lấy thành công ${chapters.length} chương. Bạn có thể bấm "Lưu vào thư viện" hoặc "Tải xuống file .txt".`;
+        const suffix = stoppedReason ? ` (${stoppedReason})` : '';
+        $('fetchStatus').textContent = `Đã giữ lại ${chapters.length} chương${suffix}. Bạn có thể bấm "Lưu vào thư viện" hoặc "Tải xuống file .txt".`;
         showToast(`Đã lấy ${chapters.length} chương`);
       } catch (err) {
-        if (err.name === 'AbortError') {
-          $('fetchStatus').textContent = 'Đã hủy tải.';
-        } else {
-          $('fetchStatus').textContent = `Lỗi tải trang: ${err.message}. Hãy thử đổi cổng CORS Proxy khác.`;
-        }
+        $('fetchStatus').textContent = `Lỗi tải trang: ${err.message}. Hãy thử đổi cổng CORS Proxy khác.`;
       } finally {
         $('btnFetchLinks').disabled = false;
         $('btnCancelFetch').classList.add('hidden');

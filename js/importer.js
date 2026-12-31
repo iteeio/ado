@@ -133,44 +133,87 @@ window.LinkImporter = (function () {
     return { title, content, nextUrl };
   }
 
-  async function crawlFromLinks({ urls, maxChapters = 5, proxyKey = 'allorigins', onProgress, signal }) {
+  function sleep(ms, signal) {
+    return new Promise((resolve, reject) => {
+      if (signal && signal.aborted) {
+        reject(new DOMException('Aborted', 'AbortError'));
+        return;
+      }
+      const t = setTimeout(resolve, ms);
+      if (signal) {
+        signal.addEventListener('abort', () => {
+          clearTimeout(t);
+          reject(new DOMException('Aborted', 'AbortError'));
+        }, { once: true });
+      }
+    });
+  }
+
+  async function crawlFromLinks({ urls, maxChapters = 20, proxyKey = 'allorigins', delayMs = 300, onProgress, signal }) {
     const chapters = [];
     const visited = new Set();
+    let stoppedReason = '';
+    let lastUrl = '';
 
     // Case 1: User pasted multiple URLs (1 per line)
     if (urls.length > 1) {
       for (let i = 0; i < urls.length; i++) {
-        if (signal && signal.aborted) break;
+        if (signal && signal.aborted) {
+          stoppedReason = 'Người dùng đã dừng.';
+          break;
+        }
         const url = urls[i];
-        if (onProgress) onProgress(`Đang tải ${i + 1}/${urls.length}: ${url}`);
-        const html = await fetchHtml(url, proxyKey, signal);
-        const extracted = extractChapterFromHtml(html, url, i + 1);
-        if (extracted.content) {
-          chapters.push({ title: extracted.title, content: extracted.content });
+        lastUrl = url;
+        try {
+          if (i > 0 && delayMs > 0) await sleep(delayMs, signal);
+          if (onProgress) onProgress(`Đang tải ${i + 1}/${urls.length} (đã xong ${chapters.length} chương)...`);
+          const html = await fetchHtml(url, proxyKey, signal);
+          const extracted = extractChapterFromHtml(html, url, i + 1);
+          if (extracted.content) {
+            chapters.push({ title: extracted.title, content: extracted.content });
+          }
+        } catch (err) {
+          stoppedReason = err.name === 'AbortError'
+            ? 'Người dùng đã dừng.'
+            : `Dừng tại link ${i + 1} do lỗi: ${err.message}`;
+          break;
         }
       }
-      return chapters;
+      return { chapters, stoppedReason, lastUrl };
     }
 
     // Case 2: Single starting URL -> follow "Next chapter" up to maxChapters
     let currentUrl = urls[0];
-    const limit = Math.max(1, Math.min(50, Number(maxChapters) || 1));
+    const limit = Math.max(1, Math.min(2000, Number(maxChapters) || 1));
 
     for (let i = 0; i < limit && currentUrl; i++) {
-      if (signal && signal.aborted) break;
+      if (signal && signal.aborted) {
+        stoppedReason = 'Người dùng đã dừng.';
+        break;
+      }
       if (visited.has(currentUrl)) break;
       visited.add(currentUrl);
+      lastUrl = currentUrl;
 
-      if (onProgress) onProgress(`Đang tải chương ${i + 1}/${limit}...`);
-      const html = await fetchHtml(currentUrl, proxyKey, signal);
-      const extracted = extractChapterFromHtml(html, currentUrl, i + 1);
-      if (extracted.content) {
-        chapters.push({ title: extracted.title, content: extracted.content });
+      try {
+        if (i > 0 && delayMs > 0) await sleep(delayMs, signal);
+        if (onProgress) onProgress(`Đang tải chương ${i + 1}/${limit} (đã xong ${chapters.length} chương)...`);
+        const html = await fetchHtml(currentUrl, proxyKey, signal);
+        const extracted = extractChapterFromHtml(html, currentUrl, i + 1);
+        if (extracted.content) {
+          chapters.push({ title: extracted.title, content: extracted.content });
+        }
+        currentUrl = extracted.nextUrl;
+        lastUrl = currentUrl || lastUrl;
+      } catch (err) {
+        stoppedReason = err.name === 'AbortError'
+          ? 'Người dùng đã dừng.'
+          : `Dừng ở chương ${i + 1} do lỗi: ${err.message}`;
+        break;
       }
-      currentUrl = extracted.nextUrl;
     }
 
-    return chapters;
+    return { chapters, stoppedReason, lastUrl };
   }
 
   function formatChaptersToTxt(chapters) {
