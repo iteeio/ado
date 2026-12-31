@@ -426,28 +426,39 @@ window.TTSEngine = (function () {
     window.AmbientPlayer.play();
     startKeepAlive();
 
-    // Free Google Translate TTS (no API key)
-    if (settings.ttsProvider === 'google_free') {
-      speakWithGoogleFree(spokenText, settings);
-      return;
-    }
+    // Auto-fallback to on-device offline voice when offline
+    const useCloudProvider = settings.ttsProvider && settings.ttsProvider !== 'browser';
+    if (useCloudProvider && navigator.onLine === false) {
+      if (!speakCurrent._notifiedOffline) {
+        speakCurrent._notifiedOffline = true;
+        callbacks.onError('Đang offline — tự chuyển sang giọng đọc trên máy.');
+      }
+    } else {
+      speakCurrent._notifiedOffline = false;
+      // Free Google Translate TTS (no API key)
+      if (settings.ttsProvider === 'google_free') {
+        speakWithGoogleFree(spokenText, settings);
+        return;
+      }
 
-    // Cloud AI TTS modes (Google Cloud / Azure / OpenAI / FPT.AI)
-    if (['google_cloud', 'azure', 'openai', 'fpt'].includes(settings.ttsProvider)) {
-      let runner;
-      if (settings.ttsProvider === 'google_cloud') runner = speakWithGoogleCloud(spokenText, settings);
-      else if (settings.ttsProvider === 'azure') runner = speakWithAzure(spokenText, settings);
-      else if (settings.ttsProvider === 'openai') runner = speakWithOpenAI(spokenText, settings);
-      else runner = speakWithFpt(spokenText, settings);
+      // Cloud AI TTS modes (Google Cloud / Azure / OpenAI / FPT.AI)
+      if (['google_cloud', 'azure', 'openai', 'fpt'].includes(settings.ttsProvider)) {
+        let runner;
+        if (settings.ttsProvider === 'google_cloud') runner = speakWithGoogleCloud(spokenText, settings);
+        else if (settings.ttsProvider === 'azure') runner = speakWithAzure(spokenText, settings);
+        else if (settings.ttsProvider === 'openai') runner = speakWithOpenAI(spokenText, settings);
+        else runner = speakWithFpt(spokenText, settings);
 
-      runner.catch((err) => {
-        if (err.name === 'AbortError') return;
-        isPlaying = false;
-        window.AmbientPlayer.stop();
-        callbacks.onError(err.message);
-        callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
-      });
-      return;
+        runner.catch((err) => {
+          if (err.name === 'AbortError') return;
+          isPlaying = false;
+          window.AmbientPlayer.stop();
+          stopKeepAlive(false);
+          callbacks.onError(err.message);
+          callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
+        });
+        return;
+      }
     }
 
     // Browser Web Speech API mode
