@@ -627,6 +627,19 @@
     </button>
   </nav>
 
+  <!-- PWA UPDATE AVAILABLE POPUP -->
+  <div id="pwaUpdateModal" class="pwa-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pwaUpdateTitle">
+    <div class="pwa-modal-card">
+      <div class="pwa-modal-badge">Phiên bản mới</div>
+      <h2 id="pwaUpdateTitle" class="pwa-modal-title">Đã có bản cập nhật mới</h2>
+      <p class="pwa-modal-desc">Cổ Thư Các vừa có bản cập nhật mới. Bấm bên dưới để tải lại trang và sử dụng các tính năng mới nhất.</p>
+      <div class="pwa-modal-actions">
+        <button type="button" id="btnPwaUpdateNow" class="btn btn-primary">Cập nhật &amp; Tải lại ngay</button>
+        <button type="button" id="btnPwaUpdateLater" class="btn">Để sau</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MOBILE PWA INSTALL POPUP -->
   <div id="pwaInstallModal" class="pwa-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pwaModalTitle">
     <div class="pwa-modal-card">
@@ -651,6 +664,6 @@
   <script src="./js/tts.js?v=11"></script>
   <script src="./js/importer.js?v=11"></script>
   <script src="./js/epub.js?v=11"></script>
-  <script src="./js/app.js?v=11"></script>
+  <script src="./js/app.js?v=12"></script>
 </body>
 </html>

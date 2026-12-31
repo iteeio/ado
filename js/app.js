@@ -1101,10 +1101,57 @@
     scheduleMobileInstallPopup();
   }
 
-  // Register Service Worker for offline PWA support
+  // Register Service Worker & show update popup when a new version is available
+  let waitingSw = null;
+  function showUpdateModal(worker) {
+    waitingSw = worker;
+    const modal = $('pwaUpdateModal');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  if ($('btnPwaUpdateNow')) {
+    $('btnPwaUpdateNow').onclick = () => {
+      if (waitingSw) {
+        waitingSw.postMessage({ type: 'SKIP_WAITING' });
+      } else {
+        window.location.reload();
+      }
+    };
+  }
+  if ($('btnPwaUpdateLater')) {
+    $('btnPwaUpdateLater').onclick = () => $('pwaUpdateModal').classList.add('hidden');
+  }
+
   if ('serviceWorker' in navigator) {
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    });
+
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      navigator.serviceWorker.register('./sw.js').then((reg) => {
+        if (reg.waiting && navigator.serviceWorker.controller) {
+          showUpdateModal(reg.waiting);
+        }
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateModal(newWorker);
+            }
+          });
+        });
+
+        // Re-check for updates whenever user returns to the app
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            reg.update().catch(() => {});
+          }
+        });
+      }).catch(() => {});
     });
   }
 
