@@ -128,6 +128,130 @@ window.TTSEngine = (function () {
     }
   }
 
+  async function speakWithGoogleCloud(spokenText, settings) {
+    if (!settings.googleCloudApiKey) {
+      throw new Error('Chưa nhập Google Cloud API Key trong Cài đặt.');
+    }
+    aiAbort = new AbortController();
+    const voiceName = settings.googleCloudVoice || 'vi-VN-Neural2-A';
+    const res = await fetch(
+      `https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(settings.googleCloudApiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          input: { text: spokenText.slice(0, 4500) },
+          voice: { languageCode: 'vi-VN', name: voiceName },
+          audioConfig: {
+            audioEncoding: 'MP3',
+            speakingRate: Math.max(0.5, Math.min(2.0, Number(settings.rate) || 1.0))
+          }
+        }),
+        signal: aiAbort.signal
+      }
+    );
+    if (!res.ok) throw new Error(`Google Cloud TTS lỗi HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json.audioContent) throw new Error('Google Cloud không trả về dữ liệu âm thanh.');
+    playAudioUrl(`data:audio/mp3;base64,${json.audioContent}`, 1.0);
+  }
+
+  function escapeXml(str) {
+    return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  async function speakWithAzure(spokenText, settings) {
+    if (!settings.azureApiKey) {
+      throw new Error('Chưa nhập Azure Speech Key trong Cài đặt.');
+    }
+    aiAbort = new AbortController();
+    const region = (settings.azureRegion || 'eastasia').trim();
+    const voice = settings.azureVoice || 'vi-VN-HoaiMyNeural';
+    const ratePct = Math.round(((Number(settings.rate) || 1.0) - 1.0) * 100);
+    const rateAttr = `${ratePct >= 0 ? '+' : ''}${ratePct}%`;
+    const ssml = `<speak version='1.0' xml:lang='vi-VN'><voice name='${voice}'><prosody rate='${rateAttr}'>${escapeXml(spokenText.slice(0, 4000))}</prosody></voice></speak>`;
+
+    const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+      method: 'POST',
+      headers: {
+        'Ocp-Apim-Subscription-Key': settings.azureApiKey,
+        'Content-Type': 'application/ssml+xml',
+        'X-Microsoft-OutputFormat': 'audio-16khz-128kbitrate-mono-mp3'
+      },
+      body: ssml,
+      signal: aiAbort.signal
+    });
+    if (!res.ok) throw new Error(`Azure TTS lỗi HTTP ${res.status}`);
+    const blob = await res.blob();
+    aiBlobUrl = URL.createObjectURL(blob);
+    playAudioUrl(aiBlobUrl, 1.0);
+  }
+
+  function splitShortChunks(text, maxLen = 175) {
+    const chunks = [];
+    const sentences = text.split(/(?<=[.!?…;:\n])\s+/);
+    let buf = '';
+    for (const s of sentences) {
+      if ((buf + ' ' + s).trim().length <= maxLen) {
+        buf = (buf + ' ' + s).trim();
+      } else {
+        if (buf) chunks.push(buf);
+        if (s.length <= maxLen) {
+          buf = s;
+        } else {
+          // Hard split very long sentences by spaces
+          const words = s.split(/\s+/);
+          let wbuf = '';
+          for (const w of words) {
+            if ((wbuf + ' ' + w).trim().length <= maxLen) wbuf = (wbuf + ' ' + w).trim();
+            else { if (wbuf) chunks.push(wbuf); wbuf = w; }
+          }
+          buf = wbuf;
+        }
+      }
+    }
+    if (buf) chunks.push(buf);
+    return chunks;
+  }
+
+  function speakWithGoogleFree(spokenText, settings) {
+    const chunks = splitShortChunks(spokenText, 175);
+    let idx = 0;
+    const rate = Math.max(0.6, Math.min(2.0, Number(settings.rate) || 1.0));
+
+    const playNextChunk = () => {
+      if (!isPlaying || isPaused) return;
+      if (idx >= chunks.length) {
+        currentIndex += 1;
+        if (currentIndex < paragraphs.length) speakCurrent();
+        else {
+          isPlaying = false;
+          window.AmbientPlayer.stop();
+          callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
+          callbacks.onChapterEnd();
+        }
+        return;
+      }
+      const q = encodeURIComponent(chunks[idx++]);
+      const url = `https://translate.googleapis.com/translate_tts?ie=UTF-8&client=gtx&tl=vi&q=${q}`;
+      if (!aiAudio) aiAudio = new Audio();
+      aiAudio.src = url;
+      aiAudio.playbackRate = rate;
+      aiAudio.onended = playNextChunk;
+      aiAudio.onerror = () => {
+        if (!isPlaying || isPaused) return;
+        isPlaying = false;
+        window.AmbientPlayer.stop();
+        callbacks.onError('Google Free TTS bị giới hạn trên trình duyệt này. Hãy chuyển sang giọng trên máy hoặc Google Cloud/Azure.');
+        callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
+      };
+      aiAudio.play().catch((err) => {
+        callbacks.onError(`Không phát được Google Free TTS: ${err.message}`);
+      });
+    };
+    playNextChunk();
+  }
+
   async function speakWithOpenAI(spokenText, settings) {
     if (!settings.openaiApiKey) {
       throw new Error('Chưa nhập OpenAI API Key trong Cài đặt.');
@@ -224,11 +348,20 @@ window.TTSEngine = (function () {
     callbacks.onStateChange({ isPlaying, isPaused, currentIndex, total: paragraphs.length });
     window.AmbientPlayer.play();
 
-    // AI TTS mode
-    if (settings.ttsProvider === 'openai' || settings.ttsProvider === 'fpt') {
-      const runner = settings.ttsProvider === 'openai'
-        ? speakWithOpenAI(spokenText, settings)
-        : speakWithFpt(spokenText, settings);
+    // Free Google Translate TTS (no API key)
+    if (settings.ttsProvider === 'google_free') {
+      speakWithGoogleFree(spokenText, settings);
+      return;
+    }
+
+    // Cloud AI TTS modes (Google Cloud / Azure / OpenAI / FPT.AI)
+    if (['google_cloud', 'azure', 'openai', 'fpt'].includes(settings.ttsProvider)) {
+      let runner;
+      if (settings.ttsProvider === 'google_cloud') runner = speakWithGoogleCloud(spokenText, settings);
+      else if (settings.ttsProvider === 'azure') runner = speakWithAzure(spokenText, settings);
+      else if (settings.ttsProvider === 'openai') runner = speakWithOpenAI(spokenText, settings);
+      else runner = speakWithFpt(spokenText, settings);
+
       runner.catch((err) => {
         if (err.name === 'AbortError') return;
         isPlaying = false;

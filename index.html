@@ -224,9 +224,12 @@
           <div class="field">
             <label for="ttsProviderSelect">Nguồn giọng đọc</label>
             <select id="ttsProviderSelect" class="select">
-              <option value="browser">Trình duyệt (Web Speech API - Miễn phí)</option>
-              <option value="openai">OpenAI TTS (Cần API Key)</option>
-              <option value="fpt">FPT.AI TTS Tiếng Việt (Cần API Key)</option>
+              <option value="browser">Giọng trên máy (Miễn phí, không cần API)</option>
+              <option value="google_free">Google Dịch TTS Tiếng Việt (Miễn phí, không cần API)</option>
+              <option value="google_cloud">Google Cloud TTS (Miễn phí Always Free - API Key)</option>
+              <option value="azure">Microsoft Azure Neural (Miễn phí 500k ký tự/tháng - API Key)</option>
+              <option value="fpt">FPT.AI TTS Tiếng Việt (API Key)</option>
+              <option value="openai">OpenAI TTS (API Key)</option>
             </select>
           </div>
           <div class="field">
@@ -239,6 +242,44 @@
           <label for="voiceSelect">Chọn giọng đọc trên máy</label>
           <select id="voiceSelect" class="select"></select>
           <div id="deviceVoiceHint" style="font-size:12px;color:var(--text-muted);margin-top:6px;"></div>
+        </div>
+
+        <div id="googleCloudConfigWrap" class="form-row hidden">
+          <div class="field">
+            <label for="googleCloudApiKey">Google Cloud API Key (lưu cục bộ trên máy)</label>
+            <input type="password" id="googleCloudApiKey" class="input" placeholder="AIza...">
+          </div>
+          <div class="field">
+            <label for="googleCloudVoice">Giọng Google Tiếng Việt</label>
+            <select id="googleCloudVoice" class="select">
+              <option value="vi-VN-Neural2-A">Neural2-A (Nữ - Tự nhiên)</option>
+              <option value="vi-VN-Neural2-D">Neural2-D (Nam - Tự nhiên)</option>
+              <option value="vi-VN-Wavenet-A">Wavenet-A (Nữ)</option>
+              <option value="vi-VN-Wavenet-B">Wavenet-B (Nam)</option>
+              <option value="vi-VN-Wavenet-C">Wavenet-C (Nữ)</option>
+              <option value="vi-VN-Wavenet-D">Wavenet-D (Nam)</option>
+              <option value="vi-VN-Standard-A">Standard-A (Nữ)</option>
+              <option value="vi-VN-Standard-B">Standard-B (Nam)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="azureConfigWrap" class="form-row hidden">
+          <div class="field">
+            <label for="azureApiKey">Azure Speech Key (lưu cục bộ trên máy)</label>
+            <input type="password" id="azureApiKey" class="input" placeholder="Nhập Subscription Key">
+          </div>
+          <div class="field">
+            <label for="azureRegion">Region (VD: eastasia, southeastasia)</label>
+            <input type="text" id="azureRegion" class="input" value="eastasia" placeholder="eastasia">
+          </div>
+          <div class="field">
+            <label for="azureVoice">Giọng Azure Tiếng Việt</label>
+            <select id="azureVoice" class="select">
+              <option value="vi-VN-HoaiMyNeural">Hoài My (Nữ - Neural)</option>
+              <option value="vi-VN-NamMinhNeural">Nam Minh (Nam - Neural)</option>
+            </select>
+          </div>
         </div>
 
         <div id="openaiConfigWrap" class="form-row hidden">

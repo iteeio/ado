@@ -11,8 +11,13 @@ window.AppStorage = (function () {
     theme: 'light',
     font: 'serif',
     fontSize: 19,
-    ttsProvider: 'browser', // browser | openai | fpt
+    ttsProvider: 'browser', // browser | google_free | google_cloud | azure | openai | fpt
     voiceURI: '',
+    googleCloudApiKey: '',
+    googleCloudVoice: 'vi-VN-Neural2-A',
+    azureApiKey: '',
+    azureRegion: 'eastasia',
+    azureVoice: 'vi-VN-HoaiMyNeural',
     openaiApiKey: '',
     openaiVoice: 'alloy',
     fptApiKey: '',

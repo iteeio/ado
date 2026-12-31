@@ -67,11 +67,18 @@
     $('customAudioWrap').classList.toggle('hidden', s.ambient !== 'custom');
 
     $('ttsProviderSelect').value = s.ttsProvider || 'browser';
+    $('googleCloudApiKey').value = s.googleCloudApiKey || '';
+    $('googleCloudVoice').value = s.googleCloudVoice || 'vi-VN-Neural2-A';
+    $('azureApiKey').value = s.azureApiKey || '';
+    $('azureRegion').value = s.azureRegion || 'eastasia';
+    $('azureVoice').value = s.azureVoice || 'vi-VN-HoaiMyNeural';
     $('openaiApiKey').value = s.openaiApiKey || '';
     $('openaiVoice').value = s.openaiVoice || 'alloy';
     $('fptApiKey').value = s.fptApiKey || '';
     $('fptVoice').value = s.fptVoice || 'banmai';
     $('browserVoiceWrap').classList.toggle('hidden', s.ttsProvider !== 'browser');
+    $('googleCloudConfigWrap').classList.toggle('hidden', s.ttsProvider !== 'google_cloud');
+    $('azureConfigWrap').classList.toggle('hidden', s.ttsProvider !== 'azure');
     $('openaiConfigWrap').classList.toggle('hidden', s.ttsProvider !== 'openai');
     $('fptConfigWrap').classList.toggle('hidden', s.ttsProvider !== 'fpt');
 
@@ -734,6 +741,11 @@
       window.AppStorage.saveSettings({ ttsProvider: e.target.value });
       applySettings();
     };
+    $('googleCloudApiKey').onchange = (e) => window.AppStorage.saveSettings({ googleCloudApiKey: e.target.value.trim() });
+    $('googleCloudVoice').onchange = (e) => window.AppStorage.saveSettings({ googleCloudVoice: e.target.value });
+    $('azureApiKey').onchange = (e) => window.AppStorage.saveSettings({ azureApiKey: e.target.value.trim() });
+    $('azureRegion').onchange = (e) => window.AppStorage.saveSettings({ azureRegion: e.target.value.trim() || 'eastasia' });
+    $('azureVoice').onchange = (e) => window.AppStorage.saveSettings({ azureVoice: e.target.value });
     $('openaiApiKey').onchange = (e) => window.AppStorage.saveSettings({ openaiApiKey: e.target.value.trim() });
     $('openaiVoice').onchange = (e) => window.AppStorage.saveSettings({ openaiVoice: e.target.value });
     $('fptApiKey').onchange = (e) => window.AppStorage.saveSettings({ fptApiKey: e.target.value.trim() });
