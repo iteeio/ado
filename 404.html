@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>404 — Không tìm thấy trang</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <style>
+    body {
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .box-404 {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      outline: 1px solid var(--border);
+      outline-offset: -6px;
+      border-radius: var(--radius);
+      padding: 34px 28px;
+      text-align: center;
+    }
+    .code-404 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .title-404 {
+      font-size: 23px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 3px double var(--border);
+    }
+    .desc-404 {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <main class="box-404">
+    <div class="code-404">Lỗi 404</div>
+    <h1 class="title-404">Trang này không tồn tại</h1>
+    <p class="desc-404">
+      Đường dẫn bạn truy cập không có nội dung hoặc đã được di chuyển.
+    </p>
+    <a href="./index.html" class="btn btn-primary" style="width:100%;">Quay về trang chính</a>
+  </main>
+  <script>
+    try {
+      const saved = JSON.parse(localStorage.getItem('audiotruyen_settings_v1') || '{}');
+      if (saved.theme) document.documentElement.setAttribute('data-theme', saved.theme);
+    } catch {}
+  </script>
+</body>
+</html>
