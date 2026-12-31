@@ -81,7 +81,7 @@
   </script>
 
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./css/style.css?v=8">
+  <link rel="stylesheet" href="./css/style.css?v=10">
 </head>
 <body class="locked">
   <!-- FULLSCREEN PASSWORD GATE (CỔ THƯ CÁC) -->
@@ -125,7 +125,7 @@
       <nav class="nav" aria-label="Điều hướng chính">
         <button class="nav-btn active" data-view="library" type="button">Tàng Thư Các</button>
         <button class="nav-btn" data-view="import" type="button">Nạp Kỳ Thư</button>
-        <button class="nav-btn" data-view="cultivation" type="button">Động Phủ</button>
+        <button class="nav-btn" data-view="cultivation" type="button">Cảnh Giới</button>
         <button class="nav-btn" data-view="dictionary" type="button">Âm Luật Các</button>
         <button class="nav-btn" data-view="guide" type="button">Cẩm Nang</button>
         <button class="nav-btn" data-view="settings" type="button">Cơ Quan</button>
@@ -296,12 +296,12 @@
       </form>
     </section>
 
-    <!-- VIEW 5: CULTIVATION (ĐỘNG PHỦ TU LUYỆN) -->
+    <!-- VIEW 5: CULTIVATION (CẢNH GIỚI TU LUYỆN) -->
     <section id="view-cultivation" class="hidden">
       <div class="page-header">
         <div>
-          <h1 class="page-title">Động Phủ Tu Luyện</h1>
-          <p class="page-subtitle">Tích lũy thời gian nghe truyện để đột phá cảnh giới (mỗi cảnh giới gồm 9 tầng nhỏ, mỗi lần đột phá yêu cầu gấp đôi giờ).</p>
+          <h1 class="page-title">Cảnh Giới Tu Luyện</h1>
+          <p class="page-subtitle">Tính giờ nghe thực tế để đột phá cảnh giới (mỗi cảnh giới gồm 9 tầng nhỏ, mỗi lần đột phá gấp đôi giờ).</p>
         </div>
         <button class="btn btn-sm" id="btnOpenGuideFromCult" type="button">Xem Cẩm Nang</button>
       </div>
@@ -603,13 +603,28 @@
     </div>
   </div>
 
-  <!-- MOBILE BOTTOM NAVIGATION -->
+  <!-- MOBILE BOTTOM NAVIGATION (Cổ Thư Các — 5 mục có icon) -->
   <nav class="mobile-nav" aria-label="Điều hướng điện thoại">
-    <button class="nav-btn active" data-view="library" type="button">Tàng Thư</button>
-    <button class="nav-btn" data-view="import" type="button">Nạp Thư</button>
-    <button class="nav-btn" data-view="cultivation" type="button">Động Phủ</button>
-    <button class="nav-btn" data-view="dictionary" type="button">Âm Luật</button>
-    <button class="nav-btn" data-view="settings" type="button">Cơ Quan</button>
+    <button class="nav-btn active" data-view="library" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span>Tàng Thư</span>
+    </button>
+    <button class="nav-btn" data-view="import" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      <span>Nạp Thư</span>
+    </button>
+    <button class="nav-btn" data-view="cultivation" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <span>Cảnh Giới</span>
+    </button>
+    <button class="nav-btn" data-view="dictionary" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h14"/></svg>
+      <span>Âm Luật</span>
+    </button>
+    <button class="nav-btn" data-view="settings" type="button">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Cơ Quan</span>
+    </button>
   </nav>
 
   <!-- MOBILE PWA INSTALL POPUP -->
