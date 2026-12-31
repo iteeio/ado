@@ -12,7 +12,7 @@
   --highlight-bg: #ccfbf1;
   --radius: 8px;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-serif: Georgia, "Times New Roman", Cambria, serif;
+  --font-serif: "Times New Roman", Cambria, "Noto Serif", serif;
   --reader-font: var(--font-serif);
   --reader-size: 19px;
   --reader-line: 1.85;
@@ -416,6 +416,10 @@ button {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+.reader-controls .select {
+  width: auto;
 }
 
 .reader-header {
