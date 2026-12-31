@@ -1,17 +1,17 @@
 :root {
-  --bg: #fafaf9;
-  --surface: #ffffff;
-  --surface-alt: #f4f4f5;
-  --text: #18181b;
-  --text-muted: #52525b;
-  --border: #e4e4e7;
-  --accent: #0f766e;
-  --accent-hover: #115e59;
-  --accent-soft: #f0fdfa;
-  --danger: #dc2626;
-  --highlight-bg: #ccfbf1;
-  --radius: 8px;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --bg: #f4efe6;
+  --surface: #fcfaf5;
+  --surface-alt: #ebe3d5;
+  --text: #221d18;
+  --text-muted: #5c5349;
+  --border: #cfc4b2;
+  --accent: #7c2d12;
+  --accent-hover: #5c1f0a;
+  --accent-soft: #f0e4d8;
+  --danger: #991b1b;
+  --highlight-bg: #f3e2b8;
+  --radius: 2px;
+  --font-sans: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   --font-serif: "Times New Roman", Cambria, "Noto Serif", serif;
   --reader-font: var(--font-serif);
   --reader-size: 19px;
@@ -19,29 +19,29 @@
 }
 
 [data-theme="sepia"] {
-  --bg: #f5efe6;
-  --surface: #fbf7f0;
-  --surface-alt: #ece3d5;
-  --text: #3b2f2f;
-  --text-muted: #6e5d53;
-  --border: #dfd3c3;
-  --accent: #9a3412;
-  --accent-hover: #7c2d12;
-  --accent-soft: #f3e4d7;
-  --highlight-bg: #fde68a;
+  --bg: #ebe0cc;
+  --surface: #f5ebd9;
+  --surface-alt: #e1d3ba;
+  --text: #2e241b;
+  --text-muted: #665545;
+  --border: #c5b499;
+  --accent: #6b2710;
+  --accent-hover: #4f1c0b;
+  --accent-soft: #e6d5bf;
+  --highlight-bg: #e7cf98;
 }
 
 [data-theme="dark"] {
-  --bg: #121212;
-  --surface: #1b1b1e;
-  --surface-alt: #26262a;
-  --text: #e4e4e7;
-  --text-muted: #a1a1aa;
-  --border: #2e2e32;
-  --accent: #14b8a6;
-  --accent-hover: #0d9488;
-  --accent-soft: #132a28;
-  --highlight-bg: #134e4a;
+  --bg: #171513;
+  --surface: #201d1a;
+  --surface-alt: #2b2723;
+  --text: #dfd8cc;
+  --text-muted: #9e9589;
+  --border: #3a342e;
+  --accent: #c27849;
+  --accent-hover: #a86237;
+  --accent-soft: #2e231b;
+  --highlight-bg: #3b2d1f;
 }
 
 * {
@@ -51,10 +51,10 @@
 }
 
 body {
-  font-family: var(--font-sans);
+  font-family: var(--font-serif);
   background: var(--bg);
   color: var(--text);
-  line-height: 1.5;
+  line-height: 1.55;
   min-height: 100vh;
   padding-bottom: 84px;
   transition: background-color 0.2s ease, color 0.2s ease;
@@ -81,7 +81,7 @@ button {
   top: 0;
   z-index: 30;
   background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 3px double var(--border);
 }
 
 .topbar-inner {
@@ -100,15 +100,15 @@ button {
   align-items: center;
   gap: 10px;
   font-weight: 700;
-  font-size: 16px;
-  letter-spacing: -0.01em;
+  font-size: 19px;
+  letter-spacing: 0.02em;
   color: var(--text);
 }
 
 .brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
+  width: 26px;
+  height: 26px;
+  border-radius: 2px;
   background: var(--accent);
   color: #fff;
   display: inline-flex;
@@ -640,9 +640,9 @@ button {
 }
 
 .pill-btn {
-  padding: 6px 12px;
-  border-radius: 999px;
-  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: var(--radius);
+  font-size: 14px;
   font-weight: 500;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -801,7 +801,8 @@ body.locked > *:not(#authGate) {
   max-width: 380px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
   padding: 28px 24px;
 }
 
