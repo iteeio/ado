@@ -398,28 +398,53 @@
     `).join('');
   }
 
-  // Populate Web Speech voices
+  // Populate Web Speech voices & auto-detect Android / iOS device voice
   function initVoices() {
+    const platform = window.TTSEngine.detectPlatform();
+    document.documentElement.setAttribute('data-os', platform);
+    const platformLabel = platform === 'ios' ? 'iOS (iPhone/iPad)' : platform === 'android' ? 'Android' : 'Máy tính';
+
     window.TTSEngine.loadVoices((voices) => {
       const sel = $('voiceSelect');
+      const hint = $('deviceVoiceHint');
+      const best = window.TTSEngine.pickBestDeviceVoice(voices, platform);
+
       if (!voices.length) {
-        sel.innerHTML = '<option value="">Mặc định trình duyệt</option>';
+        sel.innerHTML = '<option value="">Tự động theo máy (Mặc định)</option>';
+        if (hint) hint.textContent = `Thiết bị: ${platformLabel} — Sử dụng dữ liệu giọng nói mặc định của hệ thống.`;
         return;
       }
+
       const sorted = [...voices].sort((a, b) => {
         const aVi = (a.lang || '').toLowerCase().startsWith('vi') ? 0 : 1;
         const bVi = (b.lang || '').toLowerCase().startsWith('vi') ? 0 : 1;
-        return aVi - bVi;
+        if (aVi !== bVi) return aVi - bVi;
+        return (b.localService ? 1 : 0) - (a.localService ? 1 : 0);
       });
-      sel.innerHTML = sorted
-        .map((v) => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`)
+
+      const autoLabel = best
+        ? `Tự động chọn theo máy (${best.name} - ${best.lang})`
+        : 'Tự động chọn giọng tiếng Việt trên máy';
+
+      sel.innerHTML = `<option value="">${escapeHtml(autoLabel)}</option>` + sorted
+        .map((v) => {
+          const tag = v.localService ? ' [Trên máy]' : '';
+          return `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})${tag}</option>`;
+        })
         .join('');
+
       const s = window.AppStorage.getSettings();
       if (s.voiceURI && sorted.some((v) => v.voiceURI === s.voiceURI)) {
         sel.value = s.voiceURI;
       } else {
-        const vi = sorted.find((v) => (v.lang || '').toLowerCase().startsWith('vi'));
-        if (vi) sel.value = vi.voiceURI;
+        sel.value = '';
+      }
+
+      if (hint) {
+        const active = window.TTSEngine.getSelectedVoice();
+        hint.textContent = active
+          ? `Thiết bị: ${platformLabel} — Đang dùng giọng: ${active.name} (${active.lang})${active.localService ? ' • Dữ liệu trên máy' : ''}.`
+          : `Thiết bị: ${platformLabel}.`;
       }
     });
   }
@@ -713,7 +738,16 @@
     $('openaiVoice').onchange = (e) => window.AppStorage.saveSettings({ openaiVoice: e.target.value });
     $('fptApiKey').onchange = (e) => window.AppStorage.saveSettings({ fptApiKey: e.target.value.trim() });
     $('fptVoice').onchange = (e) => window.AppStorage.saveSettings({ fptVoice: e.target.value });
-    $('voiceSelect').onchange = (e) => window.AppStorage.saveSettings({ voiceURI: e.target.value });
+    $('voiceSelect').onchange = (e) => {
+      window.AppStorage.saveSettings({ voiceURI: e.target.value });
+      const active = window.TTSEngine.getSelectedVoice();
+      const platform = window.TTSEngine.detectPlatform();
+      const platformLabel = platform === 'ios' ? 'iOS (iPhone/iPad)' : platform === 'android' ? 'Android' : 'Máy tính';
+      const hint = $('deviceVoiceHint');
+      if (hint && active) {
+        hint.textContent = `Thiết bị: ${platformLabel} — Đang dùng giọng: ${active.name} (${active.lang})${active.localService ? ' • Dữ liệu trên máy' : ''}.`;
+      }
+    };
 
     // Backup & Restore JSON
     $('btnExportBackup').onclick = async () => {

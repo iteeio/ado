@@ -49,13 +49,52 @@ window.TTSEngine = (function () {
     }
   }
 
+  function detectPlatform() {
+    const ua = navigator.userAgent || '';
+    if (/iPad|iPhone|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      return 'ios';
+    }
+    if (/Android/i.test(ua)) {
+      return 'android';
+    }
+    return 'desktop';
+  }
+
+  function pickBestDeviceVoice(list, platform = detectPlatform()) {
+    if (!list || !list.length) return null;
+    const viVoices = list.filter((v) => v.lang && v.lang.toLowerCase().startsWith('vi'));
+    if (!viVoices.length) {
+      return list.find((v) => v.localService) || list[0];
+    }
+
+    const scoreVoice = (v) => {
+      let score = 0;
+      const name = (v.name || '').toLowerCase();
+      if (v.localService) score += 20; // Prefer on-device offline voice data
+      if (v.default) score += 5;
+      if (platform === 'ios') {
+        if (name.includes('linh')) score += 40;
+        if (name.includes('enhanced') || name.includes('premium')) score += 15;
+      } else if (platform === 'android') {
+        if (name.includes('google') || name.includes('vietnam') || name.includes('việt')) score += 30;
+        if (name.includes('network') === false) score += 10;
+      } else {
+        if (name.includes('hoaimy') || name.includes('namminh') || name.includes('linh')) score += 35;
+        if (name.includes('natural') || name.includes('online')) score += 10;
+      }
+      return score;
+    };
+
+    return [...viVoices].sort((a, b) => scoreVoice(b) - scoreVoice(a))[0];
+  }
+
   function getSelectedVoice() {
     const settings = window.AppStorage.getSettings();
     if (settings.voiceURI) {
       const found = voices.find((v) => v.voiceURI === settings.voiceURI);
       if (found) return found;
     }
-    return voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('vi')) || voices[0] || null;
+    return pickBestDeviceVoice(voices, detectPlatform());
   }
 
   function updateMediaSession(metaTitle, metaArtist) {
@@ -336,6 +375,9 @@ window.TTSEngine = (function () {
   }
 
   return {
+    detectPlatform,
+    pickBestDeviceVoice,
+    getSelectedVoice,
     loadVoices,
     start,
     pause,
