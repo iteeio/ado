@@ -98,11 +98,40 @@
       <div class="page-header">
         <div>
           <h1 class="page-title">Thêm hoặc nhập truyện</h1>
-          <p class="page-subtitle">Tải file .txt hoặc dán nội dung trực tiếp. Ứng dụng tự động tách chương theo tiêu đề "Chương X".</p>
+          <p class="page-subtitle">Lấy trực tiếp từ link trang truyện, tải file .txt hoặc dán nội dung để đọc, nghe TTS hoặc xuất ra file .txt.</p>
+        </div>
+      </div>
+
+      <div class="panel form-grid">
+        <h2 class="panel-title">Lấy chương tự động từ Link (URL)</h2>
+        <div class="field">
+          <label for="linkUrls">Link chương truyện (nhập 1 link chương đầu để tự lấy liên tiếp, hoặc dán nhiều link mỗi dòng 1 link)</label>
+          <textarea id="linkUrls" class="textarea" rows="3" placeholder="https://example.com/ten-truyen/chuong-1/"></textarea>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="linkMaxChapters">Số chương muốn lấy liên tiếp (khi nhập 1 link)</label>
+            <input type="number" id="linkMaxChapters" class="input" min="1" max="50" value="5">
+          </div>
+          <div class="field">
+            <label for="linkProxy">Cổng tải trung gian (CORS Proxy)</label>
+            <select id="linkProxy" class="select">
+              <option value="allorigins">AllOrigins (Mặc định)</option>
+              <option value="corsproxy">CorsProxy.io (Dự phòng)</option>
+              <option value="direct">Tải trực tiếp (Nếu web hỗ trợ CORS)</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+          <button type="button" class="btn btn-primary" id="btnFetchLinks">Lấy chương từ Link</button>
+          <button type="button" class="btn hidden" id="btnCancelFetch">Hủy</button>
+          <button type="button" class="btn" id="btnExportTxt">Tải xuống file .txt</button>
+          <span id="fetchStatus" style="font-size:13px;color:var(--text-muted);"></span>
         </div>
       </div>
 
       <form id="importForm" class="panel form-grid">
+        <h2 class="panel-title">Thông tin & Nội dung truyện</h2>
         <div class="form-row">
           <div class="field">
             <label for="impTitle">Tên truyện *</label>
@@ -283,6 +312,7 @@
   <script src="./js/storage.js"></script>
   <script src="./js/ambient.js"></script>
   <script src="./js/tts.js"></script>
+  <script src="./js/importer.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

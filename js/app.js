@@ -388,6 +388,74 @@
       applySettings();
     };
 
+    // Import from URL (LinkImporter)
+    let fetchAbortCtrl = null;
+    $('btnFetchLinks').onclick = async () => {
+      const raw = $('linkUrls').value.trim();
+      const urls = raw.split(/\r?\n/).map((u) => u.trim()).filter((u) => /^https?:\/\//i.test(u));
+      if (!urls.length) {
+        showToast('Vui lòng nhập ít nhất 1 link bắt đầu bằng http:// hoặc https://');
+        return;
+      }
+
+      const maxChapters = Number($('linkMaxChapters').value) || 5;
+      const proxyKey = $('linkProxy').value;
+
+      fetchAbortCtrl = new AbortController();
+      $('btnFetchLinks').disabled = true;
+      $('btnCancelFetch').classList.remove('hidden');
+      $('fetchStatus').textContent = 'Đang kết nối...';
+
+      try {
+        const chapters = await window.LinkImporter.crawlFromLinks({
+          urls,
+          maxChapters,
+          proxyKey,
+          signal: fetchAbortCtrl.signal,
+          onProgress: (msg) => { $('fetchStatus').textContent = msg; }
+        });
+
+        if (!chapters.length) {
+          $('fetchStatus').textContent = 'Không tách được nội dung chương (trang có thể chặn proxy hoặc cấu trúc khác).';
+          return;
+        }
+
+        const formatted = window.LinkImporter.formatChaptersToTxt(chapters);
+        $('impContent').value = formatted;
+        if (!$('impTitle').value.trim()) {
+          $('impTitle').value = chapters[0].title.replace(/^chương\s*\d+[:\-\s]*/i, '').trim() || 'Truyện từ Link';
+        }
+        $('fetchStatus').textContent = `Đã lấy thành công ${chapters.length} chương. Bạn có thể bấm "Lưu vào thư viện" hoặc "Tải xuống file .txt".`;
+        showToast(`Đã lấy ${chapters.length} chương`);
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          $('fetchStatus').textContent = 'Đã hủy tải.';
+        } else {
+          $('fetchStatus').textContent = `Lỗi tải trang: ${err.message}. Hãy thử đổi cổng CORS Proxy khác.`;
+        }
+      } finally {
+        $('btnFetchLinks').disabled = false;
+        $('btnCancelFetch').classList.add('hidden');
+        fetchAbortCtrl = null;
+      }
+    };
+
+    $('btnCancelFetch').onclick = () => {
+      if (fetchAbortCtrl) fetchAbortCtrl.abort();
+    };
+
+    $('btnExportTxt').onclick = () => {
+      const content = $('impContent').value.trim();
+      if (!content) {
+        showToast('Chưa có nội dung để xuất file .txt');
+        return;
+      }
+      const title = $('impTitle').value.trim() || 'truyen';
+      const chapters = parseChaptersFromText(content);
+      window.LinkImporter.downloadAsTxt(title, chapters);
+      showToast(`Đã xuất file ${title}.txt (${chapters.length} chương)`);
+    };
+
     // Import form
     $('impFile').onchange = (e) => {
       const file = e.target.files[0];
