@@ -81,7 +81,7 @@
   </script>
 
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./css/style.css?v=10">
+  <link rel="stylesheet" href="./css/style.css?v=13">
 </head>
 <body class="locked">
   <!-- FULLSCREEN PASSWORD GATE (CỔ THƯ CÁC) -->
@@ -569,36 +569,59 @@
       </div>
     </section>
 
-  <!-- PERSISTENT BOTTOM AUDIO PLAYER -->
+  <!-- PERSISTENT BOTTOM AUDIO PLAYER (Cổ Thư Các Classic Style) -->
   <div id="playerBar" class="player-bar hidden" role="region" aria-label="Trình phát Audio">
     <div class="player-inner">
-      <div class="player-info">
+      <div class="player-head">
         <div id="playerTitle" class="player-title">Chưa phát truyện</div>
         <div id="playerStatus" class="player-status">Sẵn sàng</div>
       </div>
 
-      <div class="player-actions">
-        <button class="btn btn-sm" id="btnPlayerPrev" type="button" title="Đoạn trước">Trước</button>
-        <button class="btn btn-sm btn-primary" id="btnPlayerToggle" type="button">Phát</button>
-        <button class="btn btn-sm" id="btnPlayerNext" type="button" title="Đoạn sau">Sau</button>
-        <button class="btn btn-sm" id="btnPlayerStop" type="button" title="Dừng hẳn">Dừng</button>
+      <div class="player-progress-wrap">
+        <div class="player-progress-track">
+          <div id="playerProgressFill" class="player-progress-fill" style="width:0%"></div>
+        </div>
+        <div class="player-progress-labels">
+          <span id="playerProgLeft">Đoạn 0</span>
+          <span id="playerProgRight">0 đoạn</span>
+        </div>
+      </div>
+
+      <div class="player-controls-row">
+        <button class="wood-sq-btn" id="btnPlayerPrevChap" type="button" title="Chương trước" aria-label="Chương trước">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg>
+        </button>
+        <button class="wood-sq-btn" id="btnPlayerPrev" type="button" title="Đoạn trước" aria-label="Đoạn trước">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button class="crimson-play-btn" id="btnPlayerToggle" type="button" title="Phát / Tạm dừng" aria-label="Phát hoặc tạm dừng">
+          <svg id="iconPlay" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="iconPause" class="hidden" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        </button>
+        <button class="wood-sq-btn" id="btnPlayerNext" type="button" title="Đoạn sau" aria-label="Đoạn sau">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <button class="wood-sq-btn" id="btnPlayerNextChap" type="button" title="Chương sau" aria-label="Chương sau">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M13 17l5-5-5-5"/><path d="M6 17l5-5-5-5"/></svg>
+        </button>
       </div>
 
       <div class="player-extras">
-        <select id="playerRate" class="select" aria-label="Tốc độ">
-          <option value="0.8">0.8x</option>
-          <option value="1.0" selected>1.0x</option>
-          <option value="1.2">1.2x</option>
-          <option value="1.5">1.5x</option>
-          <option value="1.8">1.8x</option>
+        <select id="playerRate" class="select player-pill" aria-label="Tốc độ">
+          <option value="0.8">Tốc độ: 0.8x</option>
+          <option value="1.0" selected>Tốc độ: 1.0x</option>
+          <option value="1.2">Tốc độ: 1.2x</option>
+          <option value="1.5">Tốc độ: 1.5x</option>
+          <option value="1.8">Tốc độ: 1.8x</option>
         </select>
-        <select id="sleepTimer" class="select" aria-label="Hẹn giờ tắt">
+        <select id="sleepTimer" class="select player-pill" aria-label="Hẹn giờ tắt">
           <option value="0">Hẹn giờ: Tắt</option>
-          <option value="10">10 phút</option>
-          <option value="20">20 phút</option>
-          <option value="30">30 phút</option>
-          <option value="60">60 phút</option>
+          <option value="10">Hẹn giờ: 10p</option>
+          <option value="20">Hẹn giờ: 20p</option>
+          <option value="30">Hẹn giờ: 30p</option>
+          <option value="60">Hẹn giờ: 60p</option>
         </select>
+        <button class="btn btn-sm player-pill" id="btnPlayerStop" type="button">Đóng</button>
       </div>
     </div>
   </div>
@@ -664,6 +687,6 @@
   <script src="./js/tts.js?v=11"></script>
   <script src="./js/importer.js?v=11"></script>
   <script src="./js/epub.js?v=11"></script>
-  <script src="./js/app.js?v=12"></script>
+  <script src="./js/app.js?v=13"></script>
 </body>
 </html>

@@ -397,7 +397,8 @@
     if (!state.activeStory || !state.activeParagraphs.length) return;
     const chapter = state.activeStory.chapters[state.activeChapterIndex];
     $('playerBar').classList.remove('hidden');
-    $('playerTitle').textContent = `${state.activeStory.title} — ${chapter.title}`;
+    document.body.classList.add('player-active');
+    $('playerTitle').textContent = `${chapter.title}`;
     window.TTSEngine.start(state.activeParagraphs, startIdx, {
       storyTitle: state.activeStory.title,
       chapterTitle: chapter.title
@@ -990,9 +991,26 @@
     $('btnPlayerToggle').onclick = () => window.TTSEngine.toggle();
     $('btnPlayerPrev').onclick = () => window.TTSEngine.prev();
     $('btnPlayerNext').onclick = () => window.TTSEngine.next();
+    if ($('btnPlayerPrevChap')) {
+      $('btnPlayerPrevChap').onclick = () => {
+        if (state.activeStory && state.activeChapterIndex > 0) {
+          window.TTSEngine.stop(false);
+          openReader(state.activeStory.id, state.activeChapterIndex - 1, true);
+        }
+      };
+    }
+    if ($('btnPlayerNextChap')) {
+      $('btnPlayerNextChap').onclick = () => {
+        if (state.activeStory && state.activeChapterIndex + 1 < state.activeStory.chapters.length) {
+          window.TTSEngine.stop(false);
+          openReader(state.activeStory.id, state.activeChapterIndex + 1, true);
+        }
+      };
+    }
     $('btnPlayerStop').onclick = () => {
       window.TTSEngine.stop(true);
       $('playerBar').classList.add('hidden');
+      document.body.classList.remove('player-active');
       $('sleepTimer').value = '0';
     };
     $('playerRate').onchange = (e) => {
@@ -1016,12 +1034,25 @@
         }
       },
       onStateChange: ({ isPlaying, isPaused, currentIndex, total }) => {
-        $('btnPlayerToggle').textContent = isPlaying && !isPaused ? 'Tạm dừng' : 'Phát';
+        const playingNow = isPlaying && !isPaused;
+        const iconPlay = $('iconPlay');
+        const iconPause = $('iconPause');
+        if (iconPlay && iconPause) {
+          iconPlay.classList.toggle('hidden', playingNow);
+          iconPause.classList.toggle('hidden', !playingNow);
+        }
+        const pct = total > 0 ? Math.min(100, Math.round(((currentIndex + 1) / total) * 100)) : 0;
+        const fill = $('playerProgressFill');
+        if (fill) fill.style.width = `${pct}%`;
+        if ($('playerProgLeft')) $('playerProgLeft').textContent = `Đoạn ${Math.min(currentIndex + 1, total)}`;
+        if ($('playerProgRight')) $('playerProgRight').textContent = `${total} đoạn`;
+
         const timerInfo = state.sleepLeftMin > 0 ? ` • Tắt sau ${state.sleepLeftMin}p` : '';
-        if (isPlaying && !isPaused) {
-          $('playerStatus').textContent = `Đang đọc đoạn ${currentIndex + 1}/${total}${timerInfo}`;
+        const author = state.activeStory ? state.activeStory.author : '';
+        if (playingNow) {
+          $('playerStatus').textContent = `${author ? `Tác giả: ${author} • ` : ''}Đang phát${timerInfo}`;
         } else if (isPaused) {
-          $('playerStatus').textContent = `Đang tạm dừng (đoạn ${currentIndex + 1}/${total})`;
+          $('playerStatus').textContent = `${author ? `Tác giả: ${author} • ` : ''}Đang tạm dừng`;
         } else {
           $('playerStatus').textContent = 'Đã dừng';
         }
