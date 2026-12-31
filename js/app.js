@@ -14,7 +14,7 @@
 
   // DOM helpers
   const $ = (id) => document.getElementById(id);
-  const views = ['library', 'detail', 'reader', 'import', 'dictionary', 'settings'];
+  const views = ['library', 'detail', 'reader', 'import', 'dictionary', 'guide', 'settings'];
 
   function showToast(msg) {
     const el = $('toast');

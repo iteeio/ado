@@ -50,7 +50,8 @@
       <nav class="nav" aria-label="Điều hướng chính">
         <button class="nav-btn active" data-view="library" type="button">Thư viện</button>
         <button class="nav-btn" data-view="import" type="button">Thêm truyện</button>
-        <button class="nav-btn" data-view="dictionary" type="button">Từ điển TTS</button>
+        <button class="nav-btn" data-view="dictionary" type="button">Từ điển</button>
+        <button class="nav-btn" data-view="guide" type="button">Hướng dẫn</button>
         <button class="nav-btn" data-view="settings" type="button">Cài đặt</button>
       </nav>
     </div>
@@ -237,7 +238,54 @@
       </div>
     </section>
 
-    <!-- VIEW 6: SETTINGS -->
+    <!-- VIEW 6: GUIDE -->
+    <section id="view-guide" class="hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Hướng dẫn sử dụng</h1>
+          <p class="page-subtitle">Cẩm nang nhanh giúp Đạo Hữu đọc, nghe truyện và lưu trữ mượt mà trên mọi thiết bị.</p>
+        </div>
+      </div>
+
+      <div class="panel form-grid">
+        <h2 class="panel-title">1. Thêm truyện từ Link, file .txt hoặc .epub</h2>
+        <p style="font-size:14px;color:var(--text-muted);line-height:1.7;">
+          • <strong>Từ Link trang truyện:</strong> Vào mục <strong>Thêm truyện</strong>, dán link chương 1, chọn số chương muốn lấy liên tiếp (tối đa 2000) rồi bấm <em>Lấy chương từ Link</em>. Khi đọc hết số chương đã tải, bạn có thể bấm <strong>Tải tiếp chương mới</strong> ngay ở Mục lục hoặc cuối chương cuối.<br>
+          • <strong>Từ file có sẵn:</strong> Chọn trực tiếp file <code>.txt</code> hoặc <code>.epub</code> từ máy, ứng dụng sẽ tự tách chương và lưu offline.<br>
+          • <strong>Xuất file .txt:</strong> Bấm <em>Tải xuống file .txt</em> sau khi lấy chương để lưu trữ riêng.
+        </p>
+      </div>
+
+      <div class="panel form-grid">
+        <h2 class="panel-title">2. Đọc chữ &amp; Nghe Audio (TTS)</h2>
+        <p style="font-size:14px;color:var(--text-muted);line-height:1.7;">
+          • Trong Trình đọc, bấm <strong>Nghe chương này</strong> hoặc <strong>chạm vào bất kỳ đoạn văn nào</strong> để bắt đầu nghe từ đúng đoạn đó.<br>
+          • Bấm <strong>Lưu dấu</strong> để đánh dấu đoạn hay (xem lại tại trang Mục lục của truyện).<br>
+          • <strong>Phím tắt máy tính:</strong> <code>Space</code> (Phát/Tạm dừng), <code>←</code> / <code>→</code> (Chuyển chương trước/sau).<br>
+          • Thanh phát phía dưới hỗ trợ chỉnh tốc độ đọc (<code>0.8x – 1.8x</code>) và <strong>Hẹn giờ tắt</strong> (10–60 phút).
+        </p>
+      </div>
+
+      <div class="panel form-grid">
+        <h2 class="panel-title">3. Chọn giọng đọc &amp; Từ điển sửa phát âm</h2>
+        <p style="font-size:14px;color:var(--text-muted);line-height:1.7;">
+          • Mặc định ứng dụng tự nhận diện <strong>Android / iOS / Máy tính</strong> và chọn giọng tiếng Việt cài sẵn trên máy (miễn phí, chạy offline).<br>
+          • Trong <strong>Cài đặt → Giọng đọc (TTS)</strong>, bạn có thể đổi sang <em>Google Dịch TTS</em> (miễn phí, không cần API), hoặc nhập API Key miễn phí của <em>Google Cloud / Microsoft Azure</em>.<br>
+          • Vào mục <strong>Từ điển</strong> để thêm quy tắc thay thế từ viết tắt hoặc tên nhân vật giúp máy đọc tự nhiên hơn.
+        </p>
+      </div>
+
+      <div class="panel form-grid">
+        <h2 class="panel-title">4. Sao lưu dữ liệu &amp; Cài app điện thoại</h2>
+        <p style="font-size:14px;color:var(--text-muted);line-height:1.7;">
+          • <strong>Chuyển sang máy khác:</strong> Vào <strong>Cài đặt → Xuất file sao lưu (.json)</strong>, sau đó mở trên máy mới và chọn <em>Khôi phục từ file (.json)</em>.<br>
+          • <strong>Cài về màn hình chính iPhone (Safari):</strong> Bấm nút <em>Chia sẻ (Share)</em> ở thanh dưới → chọn <em>Thêm vào màn hình chính</em>.<br>
+          • <strong>Cài về màn hình chính Android (Chrome):</strong> Bấm <em>Menu (⋮)</em> → chọn <em>Cài đặt ứng dụng</em>.
+        </p>
+      </div>
+    </section>
+
+    <!-- VIEW 7: SETTINGS -->
     <section id="view-settings" class="hidden">
       <div class="page-header">
         <div>
@@ -443,8 +491,9 @@
   <!-- MOBILE BOTTOM NAVIGATION -->
   <nav class="mobile-nav" aria-label="Điều hướng điện thoại">
     <button class="nav-btn active" data-view="library" type="button">Thư viện</button>
-    <button class="nav-btn" data-view="import" type="button">Thêm truyện</button>
+    <button class="nav-btn" data-view="import" type="button">Thêm</button>
     <button class="nav-btn" data-view="dictionary" type="button">Từ điển</button>
+    <button class="nav-btn" data-view="guide" type="button">Hướng dẫn</button>
     <button class="nav-btn" data-view="settings" type="button">Cài đặt</button>
   </nav>
 

@@ -1128,7 +1128,7 @@ body.locked > *:not(#authGate) {
     bottom: 0;
     z-index: 45;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     background: linear-gradient(180deg, #4b2f1d 0%, #2c1a0f 100%);
     border-top: 2px solid var(--wood-border);
     padding-bottom: env(safe-area-inset-bottom, 0px);
