@@ -24,6 +24,7 @@ window.AppStorage = (function () {
     fptVoice: 'banmai',
     rate: 1.0,
     autoNext: true,
+    keepScreenOn: false,
     ambient: 'none',
     ambientVolume: 0.25
   };

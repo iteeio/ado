@@ -9,10 +9,87 @@ window.TTSEngine = (function () {
   let sleepEndTime = null;
   let sleepCountdownId = null;
 
-  // Audio element for AI TTS (OpenAI / FPT.AI)
+  // Audio element for AI TTS (OpenAI / FPT.AI / Google / Azure)
   let aiAudio = null;
   let aiBlobUrl = null;
   let aiAbort = null;
+
+  // Silent Audio Keep-Alive + Wake Lock for background/screen-off stability
+  let keepAliveAudio = null;
+  let keepAliveUrl = null;
+  let wakeLockSentinel = null;
+
+  function createSilentWavUrl() {
+    if (keepAliveUrl) return keepAliveUrl;
+    const sampleRate = 8000;
+    const numSamples = sampleRate; // 1 second of silence
+    const buffer = new ArrayBuffer(44 + numSamples * 2);
+    const view = new DataView(buffer);
+    const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + numSamples * 2, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, sampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    view.setUint32(40, numSamples * 2, true);
+    keepAliveUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+    return keepAliveUrl;
+  }
+
+  function startKeepAlive() {
+    try {
+      if (!keepAliveAudio) {
+        keepAliveAudio = new Audio(createSilentWavUrl());
+        keepAliveAudio.loop = true;
+        keepAliveAudio.volume = 0.01;
+      }
+      keepAliveAudio.play().catch(() => {});
+    } catch {}
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.playbackState = 'playing'; } catch {}
+    }
+    requestWakeLock();
+  }
+
+  function stopKeepAlive(paused = false) {
+    if (keepAliveAudio) {
+      try { keepAliveAudio.pause(); } catch {}
+    }
+    if ('mediaSession' in navigator) {
+      try { navigator.mediaSession.playbackState = paused ? 'paused' : 'none'; } catch {}
+    }
+    releaseWakeLock();
+  }
+
+  async function requestWakeLock() {
+    const settings = window.AppStorage.getSettings();
+    if (!settings.keepScreenOn || !('wakeLock' in navigator)) return;
+    if (wakeLockSentinel) return;
+    try {
+      wakeLockSentinel = await navigator.wakeLock.request('screen');
+      wakeLockSentinel.addEventListener('release', () => { wakeLockSentinel = null; });
+    } catch {}
+  }
+
+  function releaseWakeLock() {
+    if (wakeLockSentinel) {
+      try { wakeLockSentinel.release(); } catch {}
+      wakeLockSentinel = null;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && isPlaying && !isPaused) {
+      requestWakeLock();
+    }
+  });
 
   let callbacks = {
     onStateChange: () => {},
@@ -347,6 +424,7 @@ window.TTSEngine = (function () {
     callbacks.onParagraphChange(currentIndex);
     callbacks.onStateChange({ isPlaying, isPaused, currentIndex, total: paragraphs.length });
     window.AmbientPlayer.play();
+    startKeepAlive();
 
     // Free Google Translate TTS (no API key)
     if (settings.ttsProvider === 'google_free') {
@@ -424,6 +502,7 @@ window.TTSEngine = (function () {
     if (!isPlaying) return;
     if (synth) synth.cancel();
     stopAiAudio();
+    stopKeepAlive(true);
     isPaused = true;
     window.AmbientPlayer.stop();
     callbacks.onStateChange({ isPlaying, isPaused, currentIndex, total: paragraphs.length });
@@ -465,6 +544,7 @@ window.TTSEngine = (function () {
   function stop(clearTimer = true) {
     if (synth) synth.cancel();
     stopAiAudio();
+    stopKeepAlive(false);
     isPlaying = false;
     isPaused = false;
     window.AmbientPlayer.stop();
