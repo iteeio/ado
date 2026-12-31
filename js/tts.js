@@ -8,6 +8,7 @@ window.TTSEngine = (function () {
   let sleepTimerId = null;
   let sleepEndTime = null;
   let sleepCountdownId = null;
+  let pauseTimerId = null;
 
   // Audio element for AI TTS (OpenAI / FPT.AI / Google / Azure)
   let aiAudio = null;
@@ -405,7 +406,104 @@ window.TTSEngine = (function () {
     });
   }
 
+  function parseExpressiveSegments(text) {
+    // Split dialogue ("..." or “...”) separately from narration, then split by sentence endings
+    const parts = text.split(/(["“][^"”]{2,400}["”])/g).filter((s) => s && s.trim());
+    const segments = [];
+
+    for (const part of parts) {
+      const trimmed = part.trim();
+      const isDialogue = /^["“].*["”]$/.test(trimmed);
+      const cleanPart = isDialogue ? trimmed.slice(1, -1).trim() : trimmed;
+      const sentences = cleanPart.split(/(?<=[.!?…])\s+/).filter((s) => s && s.trim());
+
+      for (const s of sentences) {
+        const str = s.trim();
+        let pitch = isDialogue ? 1.08 : 1.0;
+        let rateMult = isDialogue ? 1.03 : 1.0;
+        let pauseMs = 200;
+
+        if (str.endsWith('!')) {
+          pitch = Math.min(1.16, pitch + 0.08);
+          rateMult *= 1.04;
+          pauseMs = 320;
+        } else if (str.endsWith('?')) {
+          pitch = Math.min(1.14, pitch + 0.06);
+          rateMult *= 0.98;
+          pauseMs = 320;
+        } else if (str.endsWith('...') || str.endsWith('…')) {
+          pitch = Math.max(0.9, pitch - 0.05);
+          rateMult *= 0.92;
+          pauseMs = 420;
+        }
+
+        segments.push({ text: str, pitch, rateMult, pauseMs });
+      }
+    }
+
+    return segments.length ? segments : [{ text, pitch: 1.0, rateMult: 1.0, pauseMs: 260 }];
+  }
+
+  function speakBrowserExpressive(spokenText, settings) {
+    const voice = getSelectedVoice();
+    const baseRate = Number(settings.rate) || 1.0;
+    const segments = settings.expressiveMode !== false
+      ? parseExpressiveSegments(spokenText)
+      : [{ text: spokenText, pitch: 1.0, rateMult: 1.0, pauseMs: 180 }];
+
+    let segIdx = 0;
+
+    const speakNextSegment = () => {
+      if (!isPlaying || isPaused) return;
+      if (segIdx >= segments.length) {
+        pauseTimerId = setTimeout(() => {
+          if (!isPlaying || isPaused) return;
+          currentIndex += 1;
+          if (currentIndex < paragraphs.length) {
+            speakCurrent();
+          } else {
+            isPlaying = false;
+            window.AmbientPlayer.stop();
+            stopKeepAlive(false);
+            callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
+            callbacks.onChapterEnd();
+          }
+        }, settings.expressiveMode !== false ? 360 : 120);
+        return;
+      }
+
+      const seg = segments[segIdx++];
+      const utter = new SpeechSynthesisUtterance(seg.text);
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang;
+      } else {
+        utter.lang = 'vi-VN';
+      }
+      utter.rate = Math.max(0.5, Math.min(2.0, baseRate * seg.rateMult));
+      utter.pitch = seg.pitch;
+
+      utter.onend = () => {
+        if (!isPlaying || isPaused) return;
+        pauseTimerId = setTimeout(speakNextSegment, seg.pauseMs);
+      };
+
+      utter.onerror = (e) => {
+        if (e.error === 'interrupted' || e.error === 'canceled') return;
+        isPlaying = false;
+        window.AmbientPlayer.stop();
+        stopKeepAlive(false);
+        callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
+      };
+
+      synth.speak(utter);
+    };
+
+    speakNextSegment();
+  }
+
   function speakCurrent() {
+    if (pauseTimerId) { clearTimeout(pauseTimerId); pauseTimerId = null; }
     if (currentIndex < 0 || currentIndex >= paragraphs.length) {
       stop(false);
       callbacks.onChapterEnd();
@@ -461,43 +559,12 @@ window.TTSEngine = (function () {
       }
     }
 
-    // Browser Web Speech API mode
+    // Browser Web Speech API mode (with expressive prosody & natural pauses)
     if (!synth) {
       callbacks.onError('Trình duyệt không hỗ trợ Web Speech API.');
       return;
     }
-
-    const utter = new SpeechSynthesisUtterance(spokenText);
-    const voice = getSelectedVoice();
-    if (voice) {
-      utter.voice = voice;
-      utter.lang = voice.lang;
-    } else {
-      utter.lang = 'vi-VN';
-    }
-    utter.rate = Number(settings.rate) || 1.0;
-
-    utter.onend = () => {
-      if (!isPlaying || isPaused) return;
-      currentIndex += 1;
-      if (currentIndex < paragraphs.length) {
-        speakCurrent();
-      } else {
-        isPlaying = false;
-        window.AmbientPlayer.stop();
-        callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
-        callbacks.onChapterEnd();
-      }
-    };
-
-    utter.onerror = (e) => {
-      if (e.error === 'interrupted' || e.error === 'canceled') return;
-      isPlaying = false;
-      window.AmbientPlayer.stop();
-      callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
-    };
-
-    synth.speak(utter);
+    speakBrowserExpressive(spokenText, settings);
   }
 
   function start(newParagraphs, startIndex = 0, meta = {}) {
@@ -511,6 +578,7 @@ window.TTSEngine = (function () {
 
   function pause() {
     if (!isPlaying) return;
+    if (pauseTimerId) { clearTimeout(pauseTimerId); pauseTimerId = null; }
     if (synth) synth.cancel();
     stopAiAudio();
     stopKeepAlive(true);
@@ -553,6 +621,7 @@ window.TTSEngine = (function () {
   }
 
   function stop(clearTimer = true) {
+    if (pauseTimerId) { clearTimeout(pauseTimerId); pauseTimerId = null; }
     if (synth) synth.cancel();
     stopAiAudio();
     stopKeepAlive(false);

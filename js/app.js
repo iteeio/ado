@@ -61,6 +61,7 @@
     $('rateValue').textContent = `${Number(s.rate).toFixed(1)}x`;
     $('playerRate').value = String(Number(s.rate).toFixed(1));
     $('autoNextChapter').checked = !!s.autoNext;
+    $('expressiveMode').checked = s.expressiveMode !== false;
     $('keepScreenOn').checked = !!s.keepScreenOn;
     $('ambientSelect').value = s.ambient;
     $('ambientVolume').value = s.ambientVolume;
@@ -874,6 +875,7 @@
       applySettings();
     };
     $('autoNextChapter').onchange = (e) => window.AppStorage.saveSettings({ autoNext: e.target.checked });
+    $('expressiveMode').onchange = (e) => window.AppStorage.saveSettings({ expressiveMode: e.target.checked });
     $('keepScreenOn').onchange = (e) => window.AppStorage.saveSettings({ keepScreenOn: e.target.checked });
     $('themeSelect').onchange = (e) => {
       window.AppStorage.saveSettings({ theme: e.target.value });
