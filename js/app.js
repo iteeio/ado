@@ -77,9 +77,12 @@
 
       // If in Reader -> go back to Detail (or Library)
       if (state.currentView === 'reader') {
-        if (state.activeStory) openStoryDetail(state.activeStory.id);
-        else switchView('library', false);
-        try { history.pushState({ view: state.currentView, guard: true }, ''); } catch {}
+        if (state.activeStory) {
+          openStoryDetail(state.activeStory.id);
+        } else {
+          switchView('library', false);
+          try { history.pushState({ view: 'library', guard: true }, ''); } catch {}
+        }
         return;
       }
 
