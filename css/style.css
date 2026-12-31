@@ -847,12 +847,16 @@ body.locked > *:not(#authGate) {
   display: none !important;
 }
 
+/* Fullscreen Password Gate (Cổ Thư Các - luôn giữ nền giấy dó cổ ấm áp) */
 .auth-gate {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background-color: var(--bg);
-  background-image: var(--bg-pattern);
+  background-color: #f3ead8;
+  background-image:
+    radial-gradient(circle at 18% 18%, rgba(166, 134, 88, 0.14), transparent 45%),
+    radial-gradient(circle at 82% 82%, rgba(139, 90, 43, 0.14), transparent 50%);
+  color: #2a1c12;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -861,73 +865,138 @@ body.locked > *:not(#authGate) {
 
 .auth-card {
   width: 100%;
-  max-width: 400px;
-  background: var(--surface);
-  border: 2px solid var(--wood-border);
-  outline: 1px solid var(--border);
+  max-width: 410px;
+  background: #fbf5e6;
+  border: 2px solid #8c6239;
+  outline: 1px solid #cbb796;
   outline-offset: -8px;
-  border-radius: var(--radius);
-  padding: 34px 28px;
+  border-radius: 4px;
+  padding: 36px 28px 30px;
   text-align: center;
-  box-shadow: 0 8px 24px rgba(58, 35, 21, 0.14);
+  box-shadow: 0 12px 32px rgba(58, 35, 21, 0.18);
+  position: relative;
 }
 
 .auth-emblem {
-  width: 60px;
-  height: 60px;
-  margin: 0 auto 12px;
+  position: relative;
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 14px;
   border-radius: 50%;
-  background: linear-gradient(160deg, #9c251c 0%, #68130d 100%);
-  border: 2px solid var(--gold);
-  box-shadow: 0 0 0 3px var(--wood-border);
-  color: var(--gold);
+  background: radial-gradient(circle, #9c251c 0%, #63110b 100%);
+  border: 3px solid #d4af6a;
+  box-shadow: 0 0 0 3px #8c6239, 0 4px 12px rgba(58, 35, 21, 0.25);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
+}
+
+.auth-seal {
+  position: absolute;
+  right: -6px;
+  bottom: -2px;
+  width: 24px;
+  height: 24px;
+  background: #a31c15;
+  border: 1.5px solid #f6ebd4;
+  color: #f6ebd4;
+  font-size: 11px;
   font-weight: 700;
+  border-radius: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .auth-brand {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--wood-dark);
-}
-
-[data-theme="dark"] .auth-brand {
-  color: var(--gold);
+  letter-spacing: 0.08em;
+  color: #6b3f1d;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .auth-tagline {
   font-size: 13px;
-  color: var(--text-muted);
-  letter-spacing: 0.08em;
-  margin-bottom: 16px;
+  color: #66513e;
+  letter-spacing: 0.1em;
+  margin-bottom: 18px;
 }
 
 .auth-title {
-  font-size: 20px;
+  font-size: 22px;
   font-weight: 700;
   font-style: italic;
-  color: var(--accent);
+  color: #3a2315;
   margin-bottom: 8px;
   padding-bottom: 10px;
-  border-bottom: 2px double var(--border);
+  border-bottom: 2px double #cbb796;
 }
 
 .auth-desc {
   font-size: 14px;
-  color: var(--text-muted);
-  margin-bottom: 18px;
+  color: #66513e;
+  margin-bottom: 20px;
 }
 
 .auth-card .field {
   text-align: left;
 }
 
+.auth-card .field label {
+  color: #4a3321;
+  font-weight: 700;
+}
+
+/* Ô nhập liệu kiểu cuộn thư 2 trục gỗ */
+.scroll-input-wrap {
+  display: flex;
+  align-items: stretch;
+  background: #f5ebd4;
+  border-top: 2px solid #8c6239;
+  border-bottom: 2px solid #8c6239;
+  box-shadow: inset 0 2px 5px rgba(58, 35, 21, 0.12);
+}
+
+.scroll-roller {
+  width: 12px;
+  min-width: 12px;
+  background: linear-gradient(90deg, #5c3a24 0%, #a87b4c 50%, #4a2d1b 100%);
+  border: 1px solid #3a2315;
+  border-radius: 3px;
+  margin: -3px 0;
+}
+
+.scroll-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 10px 12px;
+  font-size: 16px;
+  color: #2a1c12;
+  outline: none;
+}
+
+.scroll-toggle {
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #7c2d12;
+  white-space: nowrap;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  border-radius: 6px;
+  box-shadow: 0 3px 10px rgba(120, 23, 16, 0.3), inset 0 0 0 1px rgba(248, 229, 184, 0.35);
+}
+
 .auth-error {
-  color: var(--danger);
+  color: #991b1b;
   font-size: 13px;
   min-height: 18px;
   margin-top: 10px;

@@ -6,13 +6,20 @@
   <meta name="theme-color" content="#0f766e">
   <title>Cổ Thư Các — Kỳ Thư & Thanh Âm</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./css/style.css">
+  <link rel="stylesheet" href="./css/style.css?v=6">
 </head>
 <body class="locked">
   <!-- FULLSCREEN PASSWORD GATE (CỔ THƯ CÁC) -->
   <div id="authGate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <div class="auth-card">
-      <div class="auth-emblem" aria-hidden="true">Thư</div>
+      <div class="auth-emblem" aria-hidden="true">
+        <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+          <path d="M8 14c6 0 12 2 16 6 4-4 10-6 16-6v20c-6 0-12 2-16 6-4-4-10-6-16-6V14z" fill="#f6ebd4" stroke="#5c3a24" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M24 20v20" stroke="#5c3a24" stroke-width="1.8"/>
+          <path d="M35 8L19 30l-3 5 5-3L37 10l-2-2z" fill="#5c3a24" stroke="#e6c687" stroke-width="1.2"/>
+        </svg>
+        <span class="auth-seal">Cổ</span>
+      </div>
       <div class="auth-brand">CỔ THƯ CÁC</div>
       <div class="auth-tagline">Kỳ Thư &amp; Thanh Âm</div>
       <h1 id="authTitle" class="auth-title">Chào mừng Đạo Hữu</h1>
@@ -20,12 +27,14 @@
       <form id="authForm" class="form-grid">
         <div class="field">
           <label for="authPassInput">Mật khẩu nhập các</label>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <input type="password" id="authPassInput" class="input" required autocomplete="current-password" placeholder="Nhập mật khẩu...">
-            <button type="button" id="btnTogglePass" class="btn btn-sm" style="white-space:nowrap;">Hiện</button>
+          <div class="scroll-input-wrap">
+            <span class="scroll-roller" aria-hidden="true"></span>
+            <input type="password" id="authPassInput" class="scroll-input" required autocomplete="current-password" placeholder="Nhập mật khẩu...">
+            <button type="button" id="btnTogglePass" class="scroll-toggle">Hiện</button>
+            <span class="scroll-roller" aria-hidden="true"></span>
           </div>
         </div>
-        <button type="submit" id="btnAuthSubmit" class="btn btn-primary" style="width:100%;letter-spacing:0.06em;">BƯỚC VÀO CÁC</button>
+        <button type="submit" id="btnAuthSubmit" class="btn btn-primary auth-submit-btn">BƯỚC VÀO CÁC</button>
       </form>
       <div id="authError" class="auth-error" role="alert"></div>
     </div>
