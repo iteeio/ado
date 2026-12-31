@@ -1,17 +1,13 @@
-# AudioTruyen Web (PWA)
+# Cổ Thư Các — Kỳ Thư & Thanh Âm (PWA)
 
-Ứng dụng web đọc truyện chữ kết hợp nghe Audio (Text-to-Speech) chạy hoàn toàn tĩnh trên **GitHub Pages**, không cần server backend.
+Ứng dụng web tĩnh (PWA) đọc truyện chữ và nghe truyện Audio (TTS) tiếng Việt chạy trực tiếp trên **GitHub Pages**, hỗ trợ lưu trữ và nghe offline trên cả máy tính lẫn điện thoại Android/iOS.
 
-## Tính năng chính
-- **Thư viện truyện offline:** Có sẵn truyện mẫu và hỗ trợ thêm/import file `.txt` (tự động tách chương theo tiêu đề `Chương X`), lưu trữ bằng `IndexedDB`.
-- **Trình đọc tùy biến:** 3 chế độ màu (Nền sáng, Giấy vàng Sepia, Nền tối), chỉnh cỡ chữ, chọn kiểu chữ Serif/Sans-serif, tự động lưu tiến độ đọc.
-- **Nghe Audio TTS (Web Speech API):** Chạm vào bất kỳ đoạn văn nào để nghe từ đoạn đó, tự động highlight đoạn đang đọc, tự động chuyển chương, chỉnh tốc độ đọc và hẹn giờ tắt.
-- **Từ điển sửa phát âm TTS:** Tự động thay thế từ viết tắt, tên nhân vật hoặc từ convert trước khi đọc.
-- **Nhạc nền offline:** Tích hợp âm thanh nền tạo bằng Web Audio API (tiếng mưa nhẹ, gió đêm) hoặc chọn file MP3 từ máy.
-- **Hỗ trợ PWA:** Có `manifest.json` và Service Worker (`sw.js`) để cài đặt lên màn hình chính và dùng offline.
+## Tính năng nổi bật
+- **Giao diện Cổ Thư Các:** Phong cách giấy dó cổ điển, 3 chế độ màu (Giấy dó / Sepia / Nền tối), tối ưu 1 tay trên điện thoại với thanh điều hướng đáy 5 mục và trình phát Audio cổ phong.
+- **Tàng Thư Các offline:** Tự động lưu truyện vào `IndexedDB`, hỗ trợ nhập từ Link URL (tối đa 2000 chương/lần + nút tải tiếp chương mới), file `.txt`, `.epub` và xuất file `.txt`.
+- **Giọng đọc đa dạng & Đọc diễn cảm:** Tự nhận diện Android/iOS ưu tiên giọng tiếng Việt trên máy, hỗ trợ chế độ đọc diễn cảm (lên xuống giọng theo lời thoại & dấu câu), Google Dịch TTS không cần API, Google Cloud TTS, Microsoft Azure Neural, FPT.AI, OpenAI TTS và tự chuyển giọng offline khi mất mạng.
+- **Cảnh Giới Tu Luyện:** Tự động đếm thời gian nghe thực tế theo 9 Đại Cảnh Giới × 9 tầng nhỏ (từ Luyện Khí 48h, mỗi lần đột phá gấp đôi số giờ).
+- **Tiện ích & Bảo mật:** Âm Luật Các (từ điển sửa phát âm), nhạc nền offline, hẹn giờ tắt, Bookmark, Yêu thích, sao lưu/khôi phục JSON, khóa mật khẩu SHA-256 theo từng tab, và popup tự động báo cập nhật phiên bản PWA.
 
-## Cách chạy trên GitHub Pages
-1. Tạo một repository mới trên GitHub và đẩy toàn bộ thư mục này lên nhánh `main`.
-2. Vào **Settings → Pages**.
-3. Ở mục **Build and deployment**, chọn **Deploy from a branch**, chọn nhánh `main` và thư mục `/ (root)` rồi bấm **Save**.
-4. Sau khoảng 1 phút, mở đường dẫn `https://<ten-github-cua-ban>.github.io/<ten-repo>/` để sử dụng.
+## Link chạy trực tiếp
+- https://iteeio.github.io/ado/
