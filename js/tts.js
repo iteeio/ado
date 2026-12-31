@@ -9,11 +9,17 @@ window.TTSEngine = (function () {
   let sleepEndTime = null;
   let sleepCountdownId = null;
 
+  // Audio element for AI TTS (OpenAI / FPT.AI)
+  let aiAudio = null;
+  let aiBlobUrl = null;
+  let aiAbort = null;
+
   let callbacks = {
     onStateChange: () => {},
     onParagraphChange: () => {},
     onChapterEnd: () => {},
-    onSleepTick: () => {}
+    onSleepTick: () => {},
+    onError: () => {}
   };
 
   function escapeRegExp(str) {
@@ -66,18 +72,139 @@ window.TTSEngine = (function () {
     } catch {}
   }
 
+  function stopAiAudio() {
+    if (aiAbort) {
+      aiAbort.abort();
+      aiAbort = null;
+    }
+    if (aiAudio) {
+      aiAudio.onended = null;
+      aiAudio.onerror = null;
+      aiAudio.pause();
+      aiAudio.src = '';
+    }
+    if (aiBlobUrl) {
+      URL.revokeObjectURL(aiBlobUrl);
+      aiBlobUrl = null;
+    }
+  }
+
+  async function speakWithOpenAI(spokenText, settings) {
+    if (!settings.openaiApiKey) {
+      throw new Error('Chưa nhập OpenAI API Key trong Cài đặt.');
+    }
+    aiAbort = new AbortController();
+    const res = await fetch('https://api.openai.com/v1/audio/speech', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${settings.openaiApiKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'tts-1',
+        input: spokenText.slice(0, 4096),
+        voice: settings.openaiVoice || 'alloy',
+        speed: Math.max(0.5, Math.min(2.0, Number(settings.rate) || 1.0))
+      }),
+      signal: aiAbort.signal
+    });
+    if (!res.ok) throw new Error(`OpenAI TTS lỗi HTTP ${res.status}`);
+    const blob = await res.blob();
+    aiBlobUrl = URL.createObjectURL(blob);
+    playAudioUrl(aiBlobUrl, 1.0);
+  }
+
+  async function speakWithFpt(spokenText, settings) {
+    if (!settings.fptApiKey) {
+      throw new Error('Chưa nhập FPT.AI API Key trong Cài đặt.');
+    }
+    aiAbort = new AbortController();
+    const res = await fetch('https://api.fpt.ai/hmi/tts/v5', {
+      method: 'POST',
+      headers: {
+        'api-key': settings.fptApiKey,
+        'voice': settings.fptVoice || 'banmai',
+        'speed': String(Math.round(((Number(settings.rate) || 1.0) - 1.0) * 3))
+      },
+      body: spokenText.slice(0, 4500),
+      signal: aiAbort.signal
+    });
+    if (!res.ok) throw new Error(`FPT.AI TTS lỗi HTTP ${res.status}`);
+    const json = await res.json();
+    if (!json.async) throw new Error(json.message || 'FPT.AI không trả về link audio.');
+    // Small wait for FPT async file generation
+    await new Promise((r) => setTimeout(r, 900));
+    playAudioUrl(json.async, Number(settings.rate) || 1.0);
+  }
+
+  function playAudioUrl(url, playbackRate) {
+    if (!aiAudio) aiAudio = new Audio();
+    aiAudio.src = url;
+    aiAudio.playbackRate = playbackRate;
+    aiAudio.onended = () => {
+      if (!isPlaying || isPaused) return;
+      currentIndex += 1;
+      if (currentIndex < paragraphs.length) {
+        speakCurrent();
+      } else {
+        isPlaying = false;
+        window.AmbientPlayer.stop();
+        callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
+        callbacks.onChapterEnd();
+      }
+    };
+    aiAudio.onerror = () => {
+      if (!isPlaying || isPaused) return;
+      isPlaying = false;
+      window.AmbientPlayer.stop();
+      callbacks.onError('Không phát được âm thanh AI TTS.');
+      callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
+    };
+    aiAudio.play().catch((err) => {
+      callbacks.onError(`Lỗi phát audio: ${err.message}`);
+    });
+  }
+
   function speakCurrent() {
-    if (!synth) return;
     if (currentIndex < 0 || currentIndex >= paragraphs.length) {
       stop(false);
       callbacks.onChapterEnd();
       return;
     }
 
-    synth.cancel();
+    if (synth) synth.cancel();
+    stopAiAudio();
+
     const rawText = paragraphs[currentIndex];
     const spokenText = applyDictionary(rawText);
     const settings = window.AppStorage.getSettings();
+
+    isPlaying = true;
+    isPaused = false;
+    callbacks.onParagraphChange(currentIndex);
+    callbacks.onStateChange({ isPlaying, isPaused, currentIndex, total: paragraphs.length });
+    window.AmbientPlayer.play();
+
+    // AI TTS mode
+    if (settings.ttsProvider === 'openai' || settings.ttsProvider === 'fpt') {
+      const runner = settings.ttsProvider === 'openai'
+        ? speakWithOpenAI(spokenText, settings)
+        : speakWithFpt(spokenText, settings);
+      runner.catch((err) => {
+        if (err.name === 'AbortError') return;
+        isPlaying = false;
+        window.AmbientPlayer.stop();
+        callbacks.onError(err.message);
+        callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
+      });
+      return;
+    }
+
+    // Browser Web Speech API mode
+    if (!synth) {
+      callbacks.onError('Trình duyệt không hỗ trợ Web Speech API.');
+      return;
+    }
 
     const utter = new SpeechSynthesisUtterance(spokenText);
     const voice = getSelectedVoice();
@@ -88,13 +215,6 @@ window.TTSEngine = (function () {
       utter.lang = 'vi-VN';
     }
     utter.rate = Number(settings.rate) || 1.0;
-
-    utter.onstart = () => {
-      isPlaying = true;
-      isPaused = false;
-      callbacks.onParagraphChange(currentIndex);
-      callbacks.onStateChange({ isPlaying, isPaused, currentIndex, total: paragraphs.length });
-    };
 
     utter.onend = () => {
       if (!isPlaying || isPaused) return;
@@ -116,15 +236,10 @@ window.TTSEngine = (function () {
       callbacks.onStateChange({ isPlaying: false, isPaused: false, currentIndex, total: paragraphs.length });
     };
 
-    window.AmbientPlayer.play();
     synth.speak(utter);
   }
 
   function start(newParagraphs, startIndex = 0, meta = {}) {
-    if (!synth) {
-      alert('Trình duyệt của bạn không hỗ trợ Web Speech API.');
-      return;
-    }
     paragraphs = newParagraphs;
     currentIndex = Math.max(0, Math.min(startIndex, paragraphs.length - 1));
     isPlaying = true;
@@ -134,8 +249,9 @@ window.TTSEngine = (function () {
   }
 
   function pause() {
-    if (!synth || !isPlaying) return;
-    synth.cancel();
+    if (!isPlaying) return;
+    if (synth) synth.cancel();
+    stopAiAudio();
     isPaused = true;
     window.AmbientPlayer.stop();
     callbacks.onStateChange({ isPlaying, isPaused, currentIndex, total: paragraphs.length });
@@ -176,6 +292,7 @@ window.TTSEngine = (function () {
 
   function stop(clearTimer = true) {
     if (synth) synth.cancel();
+    stopAiAudio();
     isPlaying = false;
     isPaused = false;
     window.AmbientPlayer.stop();

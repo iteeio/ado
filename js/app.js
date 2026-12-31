@@ -2,6 +2,7 @@
   const state = {
     stories: [],
     currentView: 'library',
+    libraryTab: 'all',
     activeStory: null,
     activeChapterIndex: 0,
     activeParagraphs: [],
@@ -65,6 +66,15 @@
     $('ambientVolValue').textContent = `${Math.round(s.ambientVolume * 100)}%`;
     $('customAudioWrap').classList.toggle('hidden', s.ambient !== 'custom');
 
+    $('ttsProviderSelect').value = s.ttsProvider || 'browser';
+    $('openaiApiKey').value = s.openaiApiKey || '';
+    $('openaiVoice').value = s.openaiVoice || 'alloy';
+    $('fptApiKey').value = s.fptApiKey || '';
+    $('fptVoice').value = s.fptVoice || 'banmai';
+    $('browserVoiceWrap').classList.toggle('hidden', s.ttsProvider !== 'browser');
+    $('openaiConfigWrap').classList.toggle('hidden', s.ttsProvider !== 'openai');
+    $('fptConfigWrap').classList.toggle('hidden', s.ttsProvider !== 'fpt');
+
     window.AmbientPlayer.setMode(s.ambient);
     window.AmbientPlayer.setVolume(s.ambientVolume);
   }
@@ -90,8 +100,12 @@
     const q = $('searchInput').value.trim().toLowerCase();
     const cat = $('categoryFilter').value;
     const grid = $('storyGrid');
+    const favs = window.AppStorage.getFavorites();
+    const allProg = window.AppStorage.getAllProgress();
 
-    const filtered = state.stories.filter((s) => {
+    let filtered = state.stories.filter((s) => {
+      if (state.libraryTab === 'favorites' && !favs.includes(s.id)) return false;
+      if (state.libraryTab === 'recent' && !allProg[s.id]) return false;
       const matchCat = cat === 'all' || (s.category || 'Khác') === cat;
       const matchQ = !q ||
         s.title.toLowerCase().includes(q) ||
@@ -99,22 +113,30 @@
       return matchCat && matchQ;
     });
 
+    if (state.libraryTab === 'recent') {
+      filtered = [...filtered].sort((a, b) => (allProg[b.id]?.updatedAt || 0) - (allProg[a.id]?.updatedAt || 0));
+    }
+
     if (!filtered.length) {
       grid.innerHTML = '<div class="empty-state">Không tìm thấy truyện phù hợp.</div>';
       return;
     }
 
     grid.innerHTML = filtered.map((s) => {
-      const prog = window.AppStorage.getStoryProgress(s.id);
+      const prog = allProg[s.id];
+      const isFav = favs.includes(s.id);
       const progText = prog ? `Đang đọc: Chương ${prog.chapterIndex + 1}/${s.chapters.length}` : `${s.chapters.length} chương`;
       return `
         <article class="story-card">
           <div class="story-card-top">
             <h2 class="story-title" data-open-story="${escapeHtml(s.id)}">${escapeHtml(s.title)}</h2>
-            <span class="badge">${escapeHtml(s.category || 'Khác')}</span>
+            <button class="fav-btn ${isFav ? 'active' : ''}" data-toggle-fav="${escapeHtml(s.id)}" type="button" title="Yêu thích">
+              ${isFav ? 'Đã thích' : 'Thích'}
+            </button>
           </div>
           <div class="story-meta">
-            <span>Tác giả: ${escapeHtml(s.author || 'Chưa rõ')}</span>
+            <span class="badge">${escapeHtml(s.category || 'Khác')}</span>
+            <span>${escapeHtml(s.author || 'Chưa rõ')}</span>
           </div>
           <p class="story-desc">${escapeHtml(s.description || 'Không có mô tả.')}</p>
           <div class="story-actions">
@@ -193,7 +215,28 @@
       </div>
     `).join('');
 
+    renderStoryBookmarks(story.id);
     switchView('detail');
+  }
+
+  function renderStoryBookmarks(storyId) {
+    const list = window.AppStorage.getBookmarks(storyId);
+    const sec = $('bookmarkSection');
+    const wrap = $('bookmarkList');
+    if (!list.length) {
+      sec.classList.add('hidden');
+      return;
+    }
+    sec.classList.remove('hidden');
+    wrap.innerHTML = list.map((bm) => `
+      <div class="bookmark-item">
+        <div class="bookmark-text" data-bm-chap="${bm.chapterIndex}" data-bm-para="${bm.paragraphIndex || 0}">
+          <strong>${escapeHtml(bm.chapterTitle || `Chương ${bm.chapterIndex + 1}`)}</strong>
+          <div style="color:var(--text-muted);margin-top:2px;">${escapeHtml((bm.snippet || '').slice(0, 100))}</div>
+        </div>
+        <button class="btn btn-sm btn-danger" data-del-bm="${escapeHtml(bm.id)}" type="button">Xóa</button>
+      </div>
+    `).join('');
   }
 
   function splitParagraphs(text) {
@@ -406,7 +449,24 @@
     $('searchInput').oninput = renderLibrary;
     $('categoryFilter').onchange = renderLibrary;
 
+    $('libraryTabs').onclick = (e) => {
+      const btn = e.target.closest('[data-lib-tab]');
+      if (!btn) return;
+      state.libraryTab = btn.dataset.libTab;
+      $('libraryTabs').querySelectorAll('.pill-btn').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderLibrary();
+    };
+
     $('storyGrid').onclick = (e) => {
+      const favBtn = e.target.closest('[data-toggle-fav]');
+      if (favBtn) {
+        const added = window.AppStorage.toggleFavorite(favBtn.dataset.toggleFav);
+        showToast(added ? 'Đã thêm vào Yêu thích' : 'Đã bỏ Yêu thích');
+        renderLibrary();
+        return;
+      }
       const openEl = e.target.closest('[data-open-story]');
       if (openEl) {
         openStoryDetail(openEl.dataset.openStory);
@@ -418,6 +478,35 @@
         const prog = window.AppStorage.getStoryProgress(id);
         openReader(id, prog ? prog.chapterIndex : 0);
       }
+    };
+
+    $('bookmarkList').onclick = (e) => {
+      const delBtn = e.target.closest('[data-del-bm]');
+      if (delBtn && state.activeStory) {
+        window.AppStorage.deleteBookmark(delBtn.dataset.delBm);
+        renderStoryBookmarks(state.activeStory.id);
+        return;
+      }
+      const openBm = e.target.closest('[data-bm-chap]');
+      if (openBm && state.activeStory) {
+        openReader(state.activeStory.id, Number(openBm.dataset.bmChap));
+      }
+    };
+
+    $('btnAddBookmark').onclick = () => {
+      if (!state.activeStory) return;
+      const ch = state.activeStory.chapters[state.activeChapterIndex];
+      const ttsSt = window.TTSEngine.getState();
+      const pIdx = ttsSt.isPlaying ? ttsSt.currentIndex : 0;
+      const snippet = state.activeParagraphs[pIdx] || ch.title;
+      window.AppStorage.addBookmark({
+        storyId: state.activeStory.id,
+        chapterIndex: state.activeChapterIndex,
+        paragraphIndex: pIdx,
+        chapterTitle: ch.title,
+        snippet
+      });
+      showToast(`Đã lưu dấu: ${ch.title}`);
     };
 
     $('chapterList').onclick = (e) => {
@@ -536,10 +625,23 @@
       showToast(`Đã xuất file ${title}.txt (${chapters.length} chương)`);
     };
 
-    // Import form
-    $('impFile').onchange = (e) => {
+    // Import form (.txt and .epub)
+    $('impFile').onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      if (/\.epub$/i.test(file.name)) {
+        try {
+          showToast('Đang giải nén file EPUB...');
+          const parsed = await window.EpubImporter.parseEpubFile(file);
+          if (!$('impTitle').value.trim()) $('impTitle').value = parsed.title;
+          if (!$('impAuthor').value.trim()) $('impAuthor').value = parsed.author;
+          $('impContent').value = window.LinkImporter.formatChaptersToTxt(parsed.chapters);
+          showToast(`Đã nạp EPUB "${parsed.title}" (${parsed.chapters.length} chương)`);
+        } catch (err) {
+          showToast(`Lỗi đọc EPUB: ${err.message}`);
+        }
+        return;
+      }
       if (!$('impTitle').value.trim()) {
         $('impTitle').value = file.name.replace(/\.txt$/i, '');
       }
@@ -603,7 +705,64 @@
     };
 
     // Settings
+    $('ttsProviderSelect').onchange = (e) => {
+      window.AppStorage.saveSettings({ ttsProvider: e.target.value });
+      applySettings();
+    };
+    $('openaiApiKey').onchange = (e) => window.AppStorage.saveSettings({ openaiApiKey: e.target.value.trim() });
+    $('openaiVoice').onchange = (e) => window.AppStorage.saveSettings({ openaiVoice: e.target.value });
+    $('fptApiKey').onchange = (e) => window.AppStorage.saveSettings({ fptApiKey: e.target.value.trim() });
+    $('fptVoice').onchange = (e) => window.AppStorage.saveSettings({ fptVoice: e.target.value });
     $('voiceSelect').onchange = (e) => window.AppStorage.saveSettings({ voiceURI: e.target.value });
+
+    // Backup & Restore JSON
+    $('btnExportBackup').onclick = async () => {
+      const data = await window.AppStorage.exportBackup();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `audiotruyen-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Đã xuất file sao lưu JSON');
+    };
+
+    $('importBackupFile').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        await window.AppStorage.importBackup(data);
+        applySettings();
+        await loadStories();
+        renderDictionary();
+        showToast('Đã khôi phục dữ liệu thành công');
+      } catch (err) {
+        showToast(`Lỗi khôi phục: ${err.message}`);
+      }
+      e.target.value = '';
+    };
+
+    // Keyboard shortcuts (desktop)
+    document.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (state.currentView !== 'reader') return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        const st = window.TTSEngine.getState();
+        if (st.total > 0) window.TTSEngine.toggle();
+        else startReadingTTS(0);
+      } else if (e.code === 'ArrowLeft') {
+        $('btnPrevChapter').click();
+      } else if (e.code === 'ArrowRight') {
+        $('btnNextChapter').click();
+      }
+    });
     $('rateRange').oninput = (e) => {
       window.AppStorage.saveSettings({ rate: Number(e.target.value) });
       applySettings();
@@ -681,6 +840,9 @@
       },
       onSleepTick: (leftMin) => {
         state.sleepLeftMin = leftMin;
+      },
+      onError: (msg) => {
+        showToast(msg);
       }
     });
   }

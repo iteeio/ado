@@ -2,14 +2,21 @@ window.AppStorage = (function () {
   const KEYS = {
     SETTINGS: 'audiotruyen_settings_v1',
     DICTIONARY: 'audiotruyen_dict_v1',
-    PROGRESS: 'audiotruyen_progress_v1'
+    PROGRESS: 'audiotruyen_progress_v1',
+    FAVORITES: 'audiotruyen_favorites_v1',
+    BOOKMARKS: 'audiotruyen_bookmarks_v1'
   };
 
   const DEFAULT_SETTINGS = {
     theme: 'light',
     font: 'serif',
     fontSize: 19,
+    ttsProvider: 'browser', // browser | openai | fpt
     voiceURI: '',
+    openaiApiKey: '',
+    openaiVoice: 'alloy',
+    fptApiKey: '',
+    fptVoice: 'banmai',
     rate: 1.0,
     autoNext: true,
     ambient: 'none',
@@ -22,7 +29,7 @@ window.AppStorage = (function () {
     { from: 'ko', to: 'không' }
   ];
 
-  // IndexedDB for user-imported stories (supports large texts)
+  // IndexedDB for user-imported stories
   const DB_NAME = 'AudioTruyenDB';
   const STORE_NAME = 'stories';
   let dbPromise = null;
@@ -132,6 +139,92 @@ window.AppStorage = (function () {
     localStorage.setItem(KEYS.PROGRESS, JSON.stringify(all));
   }
 
+  // Favorites
+  function getFavorites() {
+    try {
+      const raw = localStorage.getItem(KEYS.FAVORITES);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function isFavorite(storyId) {
+    return getFavorites().includes(storyId);
+  }
+
+  function toggleFavorite(storyId) {
+    const list = getFavorites();
+    const idx = list.indexOf(storyId);
+    if (idx >= 0) list.splice(idx, 1);
+    else list.unshift(storyId);
+    localStorage.setItem(KEYS.FAVORITES, JSON.stringify(list));
+    return idx === -1;
+  }
+
+  // Bookmarks
+  function getBookmarks(storyId = null) {
+    try {
+      const raw = localStorage.getItem(KEYS.BOOKMARKS);
+      const all = raw ? JSON.parse(raw) : [];
+      return storyId ? all.filter((b) => b.storyId === storyId) : all;
+    } catch {
+      return [];
+    }
+  }
+
+  function addBookmark(bm) {
+    const all = getBookmarks();
+    const entry = { id: 'bm-' + Date.now(), createdAt: Date.now(), ...bm };
+    all.unshift(entry);
+    localStorage.setItem(KEYS.BOOKMARKS, JSON.stringify(all));
+    return entry;
+  }
+
+  function deleteBookmark(id) {
+    const all = getBookmarks().filter((b) => b.id !== id);
+    localStorage.setItem(KEYS.BOOKMARKS, JSON.stringify(all));
+  }
+
+  // Full Backup / Restore (JSON)
+  async function exportBackup() {
+    const userStories = await getUserStories();
+    const settings = getSettings();
+    // Strip API keys from backup by default? Keep user settings cleanly
+    return {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings,
+      dictionary: getDictionary(),
+      progress: getAllProgress(),
+      favorites: getFavorites(),
+      bookmarks: getBookmarks(),
+      userStories
+    };
+  }
+
+  async function importBackup(data) {
+    if (!data || typeof data !== 'object') throw new Error('File sao lưu không hợp lệ.');
+    if (data.settings) saveSettings(data.settings);
+    if (Array.isArray(data.dictionary)) saveDictionary(data.dictionary);
+    if (data.progress && typeof data.progress === 'object') {
+      localStorage.setItem(KEYS.PROGRESS, JSON.stringify(data.progress));
+    }
+    if (Array.isArray(data.favorites)) {
+      localStorage.setItem(KEYS.FAVORITES, JSON.stringify(data.favorites));
+    }
+    if (Array.isArray(data.bookmarks)) {
+      localStorage.setItem(KEYS.BOOKMARKS, JSON.stringify(data.bookmarks));
+    }
+    if (Array.isArray(data.userStories)) {
+      for (const st of data.userStories) {
+        if (st && st.id && st.title && Array.isArray(st.chapters)) {
+          await saveUserStory(st);
+        }
+      }
+    }
+  }
+
   return {
     getUserStories,
     saveUserStory,
@@ -140,7 +233,16 @@ window.AppStorage = (function () {
     saveSettings,
     getDictionary,
     saveDictionary,
+    getAllProgress,
     getStoryProgress,
-    saveStoryProgress
+    saveStoryProgress,
+    getFavorites,
+    isFavorite,
+    toggleFavorite,
+    getBookmarks,
+    addBookmark,
+    deleteBookmark,
+    exportBackup,
+    importBackup
   };
 })();

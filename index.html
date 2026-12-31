@@ -42,6 +42,11 @@
       </div>
 
       <div class="toolbar">
+        <div class="tab-pills" id="libraryTabs" role="tablist">
+          <button class="pill-btn active" data-lib-tab="all" type="button">Tất cả</button>
+          <button class="pill-btn" data-lib-tab="favorites" type="button">Yêu thích</button>
+          <button class="pill-btn" data-lib-tab="recent" type="button">Đang đọc</button>
+        </div>
         <input type="search" id="searchInput" class="input search-input" placeholder="Tìm theo tên truyện hoặc tác giả...">
         <select id="categoryFilter" class="select filter-select" aria-label="Lọc theo thể loại">
           <option value="all">Tất cả thể loại</option>
@@ -58,6 +63,10 @@
         <div id="detailExtraActions"></div>
       </div>
       <div id="storyDetailBox" class="detail-box"></div>
+      <div id="bookmarkSection" class="panel hidden">
+        <h2 class="panel-title">Đoạn đã đánh dấu (Bookmark)</h2>
+        <div id="bookmarkList" class="dict-list"></div>
+      </div>
       <h2 class="panel-title">Danh sách chương</h2>
       <div id="chapterList" class="chapter-list"></div>
     </section>
@@ -75,6 +84,7 @@
               <option value="sepia">Giấy vàng</option>
               <option value="dark">Nền tối</option>
             </select>
+            <button class="btn btn-sm" id="btnAddBookmark" type="button" title="Đánh dấu chương/đoạn hiện tại">Lưu dấu</button>
             <button class="btn btn-sm btn-primary" id="btnReadListen" type="button">Nghe chương này</button>
           </div>
         </div>
@@ -153,8 +163,8 @@
         </div>
 
         <div class="field">
-          <label for="impFile">Chọn file .txt từ máy (tùy chọn)</label>
-          <input type="file" id="impFile" class="input" accept=".txt,text/plain">
+          <label for="impFile">Chọn file .txt hoặc .epub từ máy (tùy chọn)</label>
+          <input type="file" id="impFile" class="input" accept=".txt,.epub,text/plain,application/epub+zip">
         </div>
 
         <div class="field">
@@ -209,17 +219,62 @@
       </div>
 
       <div class="panel form-grid">
-        <h2 class="panel-title">Giọng đọc (Web Speech API)</h2>
+        <h2 class="panel-title">Giọng đọc (TTS)</h2>
         <div class="form-row">
           <div class="field">
-            <label for="voiceSelect">Chọn giọng đọc</label>
-            <select id="voiceSelect" class="select"></select>
+            <label for="ttsProviderSelect">Nguồn giọng đọc</label>
+            <select id="ttsProviderSelect" class="select">
+              <option value="browser">Trình duyệt (Web Speech API - Miễn phí)</option>
+              <option value="openai">OpenAI TTS (Cần API Key)</option>
+              <option value="fpt">FPT.AI TTS Tiếng Việt (Cần API Key)</option>
+            </select>
           </div>
           <div class="field">
             <label for="rateRange">Tốc độ đọc: <span id="rateValue">1.0x</span></label>
             <input type="range" id="rateRange" min="0.6" max="2.0" step="0.1" value="1.0" style="width:100%">
           </div>
         </div>
+
+        <div id="browserVoiceWrap" class="field">
+          <label for="voiceSelect">Chọn giọng đọc trình duyệt</label>
+          <select id="voiceSelect" class="select"></select>
+        </div>
+
+        <div id="openaiConfigWrap" class="form-row hidden">
+          <div class="field">
+            <label for="openaiApiKey">OpenAI API Key (lưu cục bộ trên máy bạn)</label>
+            <input type="password" id="openaiApiKey" class="input" placeholder="sk-...">
+          </div>
+          <div class="field">
+            <label for="openaiVoice">Giọng OpenAI</label>
+            <select id="openaiVoice" class="select">
+              <option value="alloy">Alloy</option>
+              <option value="nova">Nova</option>
+              <option value="shimmer">Shimmer</option>
+              <option value="echo">Echo</option>
+              <option value="onyx">Onyx</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="fptConfigWrap" class="form-row hidden">
+          <div class="field">
+            <label for="fptApiKey">FPT.AI API Key (lưu cục bộ trên máy bạn)</label>
+            <input type="password" id="fptApiKey" class="input" placeholder="Nhập api-key FPT.AI">
+          </div>
+          <div class="field">
+            <label for="fptVoice">Giọng FPT.AI</label>
+            <select id="fptVoice" class="select">
+              <option value="banmai">Ban Mai (Nữ miền Bắc)</option>
+              <option value="leminh">Lê Minh (Nam miền Bắc)</option>
+              <option value="thuminh">Thu Minh (Nữ miền Bắc)</option>
+              <option value="myan">Mỹ An (Nữ miền Trung)</option>
+              <option value="lannhi">Lan Nhi (Nữ miền Nam)</option>
+              <option value="minhquang">Minh Quang (Nam miền Nam)</option>
+            </select>
+          </div>
+        </div>
+
         <label style="display:flex;align-items:center;gap:8px;font-size:14px;">
           <input type="checkbox" id="autoNextChapter" checked>
           Tự động chuyển sang chương tiếp theo khi đọc xong
@@ -269,8 +324,16 @@
           </div>
         </div>
       </div>
+      <div class="panel form-grid">
+        <h2 class="panel-title">Sao lưu & Khôi phục dữ liệu</h2>
+        <p style="font-size:13px;color:var(--text-muted);">Xuất toàn bộ thư viện truyện đã nhập, tiến độ đọc, yêu thích, bookmark và từ điển ra file JSON để chuyển sang thiết bị khác.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <button type="button" class="btn btn-primary" id="btnExportBackup">Xuất file sao lưu (.json)</button>
+          <label class="btn" for="importBackupFile" style="cursor:pointer;">Khôi phục từ file (.json)</label>
+          <input type="file" id="importBackupFile" class="hidden" accept=".json,application/json">
+        </div>
+      </div>
     </section>
-  </main>
 
   <!-- PERSISTENT BOTTOM AUDIO PLAYER -->
   <div id="playerBar" class="player-bar hidden" role="region" aria-label="Trình phát Audio">
@@ -306,6 +369,14 @@
     </div>
   </div>
 
+  <!-- MOBILE BOTTOM NAVIGATION -->
+  <nav class="mobile-nav" aria-label="Điều hướng điện thoại">
+    <button class="nav-btn active" data-view="library" type="button">Thư viện</button>
+    <button class="nav-btn" data-view="import" type="button">Thêm truyện</button>
+    <button class="nav-btn" data-view="dictionary" type="button">Từ điển</button>
+    <button class="nav-btn" data-view="settings" type="button">Cài đặt</button>
+  </nav>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./js/data.js"></script>
@@ -313,6 +384,7 @@
   <script src="./js/ambient.js"></script>
   <script src="./js/tts.js"></script>
   <script src="./js/importer.js"></script>
+  <script src="./js/epub.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>
