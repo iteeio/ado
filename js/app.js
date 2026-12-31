@@ -2,6 +2,8 @@
   const state = {
     stories: [],
     currentView: 'library',
+    viewHistory: ['library'],
+    lastBackPressAt: 0,
     libraryTab: 'all',
     activeStory: null,
     activeChapterIndex: 0,
@@ -32,7 +34,11 @@
       .replace(/"/g, '&quot;');
   }
 
-  function switchView(name) {
+  function switchView(name, pushHistory = true) {
+    if (pushHistory && name !== state.currentView) {
+      state.viewHistory.push(name);
+      try { history.pushState({ view: name }, ''); } catch {}
+    }
     state.currentView = name;
     views.forEach((v) => {
       const sec = $('view-' + v);
@@ -42,6 +48,60 @@
       btn.classList.toggle('active', btn.dataset.view === name);
     });
     window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  // Handle mobile Back gesture / hardware Back button:
+  // 1st back -> go to previous view; at Home -> double-back within 2s to exit
+  function initBackNavigation() {
+    try {
+      history.replaceState({ view: 'library', root: true }, '');
+      history.pushState({ view: 'library', guard: true }, '');
+    } catch {}
+
+    window.addEventListener('popstate', () => {
+      if (document.body.classList.contains('locked')) return;
+
+      // Close open modals first if any
+      const installModal = $('pwaInstallModal');
+      const updateModal = $('pwaUpdateModal');
+      if (installModal && !installModal.classList.contains('hidden')) {
+        installModal.classList.add('hidden');
+        try { history.pushState({ view: state.currentView, guard: true }, ''); } catch {}
+        return;
+      }
+      if (updateModal && !updateModal.classList.contains('hidden')) {
+        updateModal.classList.add('hidden');
+        try { history.pushState({ view: state.currentView, guard: true }, ''); } catch {}
+        return;
+      }
+
+      // If in Reader -> go back to Detail (or Library)
+      if (state.currentView === 'reader') {
+        if (state.activeStory) openStoryDetail(state.activeStory.id);
+        else switchView('library', false);
+        try { history.pushState({ view: state.currentView, guard: true }, ''); } catch {}
+        return;
+      }
+
+      // If in any non-home view -> go back to Library
+      if (state.currentView !== 'library') {
+        renderLibrary();
+        switchView('library', false);
+        try { history.pushState({ view: 'library', guard: true }, ''); } catch {}
+        return;
+      }
+
+      // Already at Home (library): require 2 consecutive backs within 2 seconds to exit
+      const now = Date.now();
+      if (now - state.lastBackPressAt < 2000) {
+        // Allow native exit on 2nd back
+        history.back();
+      } else {
+        state.lastBackPressAt = now;
+        showToast('Vuốt quay về thêm 1 lần nữa để thoát ứng dụng');
+        try { history.pushState({ view: 'library', guard: true }, ''); } catch {}
+      }
+    });
   }
 
   // Apply saved settings to DOM
@@ -1190,6 +1250,7 @@
   applySettings();
   initVoices();
   bindEvents();
+  initBackNavigation();
   updateHomeRealmBadge();
   renderCultivation();
   loadStories();
