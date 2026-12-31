@@ -91,7 +91,7 @@
 
     <div class="troll-actions">
       <button type="button" id="btnCheckNothing" class="btn btn-primary">Bấm thử xem có gì giấu không</button>
-      <button type="button" id="btnSpeakSecret" class="btn">Nghe lời nhắn bí mật của chủ web</button>
+      <button type="button" id="btnSpeakSecret" class="btn hidden">Nghe lời nhắn bí mật của chủ web</button>
       <a href="./index.html" class="btn">Nhớ ra mật khẩu rồi? Quay lại thử</a>
     </div>
   </main>
@@ -141,10 +141,15 @@
 
     btnCheck.onclick = function () {
       btnCheck.style.transform = 'translate(0, 0)';
-      msgEl.textContent = lines[clicks % lines.length];
       clicks += 1;
       countEl.textContent = String(clicks);
       rankEl.textContent = getRank(clicks);
+      if (clicks === 12) {
+        btnSpeak.classList.remove('hidden');
+        msgEl.textContent = 'Chúc mừng bạn đã đạt danh hiệu Trùm rảnh rỗi! Bạn vừa mở khóa lời nhắn bí mật bên dưới.';
+      } else {
+        msgEl.textContent = lines[(clicks - 1) % lines.length];
+      }
     };
 
     btnSpeak.onclick = function () {
