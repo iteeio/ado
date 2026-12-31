@@ -1113,5 +1113,6 @@
   initVoices();
   bindEvents();
   updateHomeRealmBadge();
+  renderCultivation();
   loadStories();
 })();

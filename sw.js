@@ -1,4 +1,4 @@
-const CACHE_NAME = 'audiotruyen-v10';
+const CACHE_NAME = 'audiotruyen-v11';
 const ASSETS = [
   './',
   './index.html',
