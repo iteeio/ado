@@ -1,9 +1,10 @@
-const CACHE_NAME = 'audiotruyen-v4';
+const CACHE_NAME = 'audiotruyen-v5';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './css/style.css',
+  './js/auth.js',
   './js/data.js',
   './js/storage.js',
   './js/ambient.js',
