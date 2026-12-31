@@ -448,6 +448,20 @@
     <button class="nav-btn" data-view="settings" type="button">Cài đặt</button>
   </nav>
 
+  <!-- MOBILE PWA INSTALL POPUP -->
+  <div id="pwaInstallModal" class="pwa-modal hidden" role="dialog" aria-modal="true" aria-labelledby="pwaModalTitle">
+    <div class="pwa-modal-card">
+      <div class="pwa-modal-badge">Ứng dụng di động</div>
+      <h2 id="pwaModalTitle" class="pwa-modal-title">Cài đặt về màn hình chính</h2>
+      <p id="pwaModalDesc" class="pwa-modal-desc"></p>
+      <div class="pwa-modal-actions">
+        <button type="button" id="btnPwaInstallNow" class="btn btn-primary hidden">Cài đặt ngay</button>
+        <button type="button" id="btnPwaLater" class="btn">Để sau</button>
+        <button type="button" id="btnPwaDismiss" class="btn btn-sm" style="border:none;color:var(--text-muted);">Không nhắc lại</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./js/auth.js"></script>

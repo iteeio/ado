@@ -893,6 +893,66 @@
     });
   }
 
+  // Mobile PWA Install Popup (10 seconds after unlock on Android / iOS)
+  let deferredInstallPrompt = null;
+  let pwaTimerStarted = false;
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  function scheduleMobileInstallPopup() {
+    if (pwaTimerStarted) return;
+    const platform = window.TTSEngine.detectPlatform();
+    if (platform !== 'android' && platform !== 'ios') return;
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) return;
+    if (localStorage.getItem('audiotruyen_pwa_dismissed') === '1') return;
+
+    pwaTimerStarted = true;
+    setTimeout(() => {
+      if (document.body.classList.contains('locked')) return;
+      const modal = $('pwaInstallModal');
+      const desc = $('pwaModalDesc');
+      const btnNow = $('btnPwaInstallNow');
+      if (!modal || !desc) return;
+
+      if (platform === 'ios') {
+        desc.textContent = 'Trên iPhone/iPad: Bấm nút Chia sẻ (Share) ở thanh dưới Safari, sau đó chọn "Thêm vào màn hình chính" để nghe truyện toàn màn hình như ứng dụng thật.';
+        if (btnNow) btnNow.classList.add('hidden');
+      } else {
+        if (deferredInstallPrompt) {
+          desc.textContent = 'Cài đặt AudioTruyen về màn hình chính Android để mở nhanh, đọc và nghe truyện toàn màn hình mượt mà hơn.';
+          if (btnNow) btnNow.classList.remove('hidden');
+        } else {
+          desc.textContent = 'Trên Android: Bấm biểu tượng Menu (⋮) ở góc trên trình duyệt, sau đó chọn "Cài đặt ứng dụng" hoặc "Thêm vào màn hình chính".';
+          if (btnNow) btnNow.classList.add('hidden');
+        }
+      }
+      modal.classList.remove('hidden');
+    }, 10000);
+  }
+
+  $('btnPwaInstallNow').onclick = async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch {}
+    deferredInstallPrompt = null;
+    $('pwaInstallModal').classList.add('hidden');
+  };
+  $('btnPwaLater').onclick = () => $('pwaInstallModal').classList.add('hidden');
+  $('btnPwaDismiss').onclick = () => {
+    localStorage.setItem('audiotruyen_pwa_dismissed', '1');
+    $('pwaInstallModal').classList.add('hidden');
+  };
+
+  window.addEventListener('audiotruyen:unlocked', scheduleMobileInstallPopup);
+  if (!document.body.classList.contains('locked')) {
+    scheduleMobileInstallPopup();
+  }
+
   // Register Service Worker for offline PWA support
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {

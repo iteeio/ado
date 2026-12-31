@@ -21,6 +21,7 @@
     document.body.classList.remove('locked');
     const gate = document.getElementById('authGate');
     if (gate) gate.classList.add('hidden');
+    window.dispatchEvent(new CustomEvent('audiotruyen:unlocked'));
   }
 
   function lockUI() {
