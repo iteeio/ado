@@ -123,24 +123,28 @@
       </button>
 
       <nav class="nav" aria-label="Điều hướng chính">
-        <button class="nav-btn active" data-view="library" type="button">Thư viện</button>
-        <button class="nav-btn" data-view="import" type="button">Thêm truyện</button>
-        <button class="nav-btn" data-view="dictionary" type="button">Từ điển</button>
-        <button class="nav-btn" data-view="guide" type="button">Hướng dẫn</button>
-        <button class="nav-btn" data-view="settings" type="button">Cài đặt</button>
+        <button class="nav-btn active" data-view="library" type="button">Tàng Thư Các</button>
+        <button class="nav-btn" data-view="import" type="button">Nạp Kỳ Thư</button>
+        <button class="nav-btn" data-view="cultivation" type="button">Động Phủ</button>
+        <button class="nav-btn" data-view="dictionary" type="button">Âm Luật Các</button>
+        <button class="nav-btn" data-view="guide" type="button">Cẩm Nang</button>
+        <button class="nav-btn" data-view="settings" type="button">Cơ Quan</button>
       </nav>
     </div>
   </header>
 
   <main class="container">
-    <!-- VIEW 1: LIBRARY -->
+    <!-- VIEW 1: LIBRARY (TÀNG THƯ CÁC) -->
     <section id="view-library">
       <div class="page-header">
         <div>
-          <h1 class="page-title">Tàng Kinh Các</h1>
+          <h1 class="page-title">Tàng Thư Các</h1>
           <p id="librarySummary" class="page-subtitle">Kỳ thư &amp; thanh âm lưu giữ offline.</p>
         </div>
-        <button class="btn btn-primary" id="btnGoImport" type="button">Thêm Kỳ Thư</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnHomeRealm" type="button" title="Xem Động Phủ Tu Luyện">Luyện Khí — Tầng 1</button>
+          <button class="btn btn-primary" id="btnGoImport" type="button">Nạp Kỳ Thư</button>
+        </div>
       </div>
 
       <div id="continueBanner" class="continue-banner hidden"></div>
@@ -292,11 +296,29 @@
       </form>
     </section>
 
-    <!-- VIEW 5: TTS DICTIONARY -->
+    <!-- VIEW 5: CULTIVATION (ĐỘNG PHỦ TU LUYỆN) -->
+    <section id="view-cultivation" class="hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Động Phủ Tu Luyện</h1>
+          <p class="page-subtitle">Tích lũy thời gian nghe truyện để đột phá cảnh giới (mỗi cảnh giới gồm 9 tầng nhỏ, mỗi lần đột phá yêu cầu gấp đôi giờ).</p>
+        </div>
+        <button class="btn btn-sm" id="btnOpenGuideFromCult" type="button">Xem Cẩm Nang</button>
+      </div>
+
+      <div id="cultivationSummary" class="detail-box"></div>
+
+      <div class="panel">
+        <h2 class="panel-title">Lộ Trình Cửu Đại Cảnh Giới</h2>
+        <div id="realmRoadmap" class="dict-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: TTS DICTIONARY (ÂM LUẬT CÁC) -->
     <section id="view-dictionary" class="hidden">
       <div class="page-header">
         <div>
-          <h1 class="page-title">Từ điển sửa phát âm TTS</h1>
+          <h1 class="page-title">Âm Luật Các (Từ điển TTS)</h1>
           <p class="page-subtitle">Thay thế tự động từ viết tắt, tên nhân vật hoặc từ convert trước khi trình duyệt đọc thành tiếng.</p>
         </div>
       </div>
@@ -583,11 +605,11 @@
 
   <!-- MOBILE BOTTOM NAVIGATION -->
   <nav class="mobile-nav" aria-label="Điều hướng điện thoại">
-    <button class="nav-btn active" data-view="library" type="button">Thư viện</button>
-    <button class="nav-btn" data-view="import" type="button">Thêm</button>
-    <button class="nav-btn" data-view="dictionary" type="button">Từ điển</button>
-    <button class="nav-btn" data-view="guide" type="button">Hướng dẫn</button>
-    <button class="nav-btn" data-view="settings" type="button">Cài đặt</button>
+    <button class="nav-btn active" data-view="library" type="button">Tàng Thư</button>
+    <button class="nav-btn" data-view="import" type="button">Nạp Thư</button>
+    <button class="nav-btn" data-view="cultivation" type="button">Động Phủ</button>
+    <button class="nav-btn" data-view="dictionary" type="button">Âm Luật</button>
+    <button class="nav-btn" data-view="settings" type="button">Cơ Quan</button>
   </nav>
 
   <!-- MOBILE PWA INSTALL POPUP -->
@@ -608,6 +630,7 @@
 
   <script src="./js/auth.js"></script>
   <script src="./js/data.js"></script>
+  <script src="./js/cultivation.js"></script>
   <script src="./js/storage.js"></script>
   <script src="./js/ambient.js"></script>
   <script src="./js/tts.js"></script>

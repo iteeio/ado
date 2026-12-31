@@ -14,7 +14,7 @@
 
   // DOM helpers
   const $ = (id) => document.getElementById(id);
-  const views = ['library', 'detail', 'reader', 'import', 'dictionary', 'guide', 'settings'];
+  const views = ['library', 'detail', 'reader', 'import', 'cultivation', 'dictionary', 'guide', 'settings'];
 
   function showToast(msg) {
     const el = $('toast');
@@ -439,6 +439,88 @@
     return chapters.length ? chapters : [{ title: 'Chương 1', content: rawText.trim() }];
   }
 
+  // Cultivation view & live listening time tracker
+  function updateHomeRealmBadge() {
+    if (!window.CultivationSystem) return;
+    const stats = window.CultivationSystem.getStats();
+    const info = window.CultivationSystem.calculateStatus(stats.totalSeconds);
+    const btn = $('btnHomeRealm');
+    if (btn) btn.textContent = info.label;
+  }
+
+  function renderCultivation() {
+    if (!window.CultivationSystem) return;
+    const cs = window.CultivationSystem;
+    const stats = cs.getStats();
+    const info = cs.calculateStatus(stats.totalSeconds);
+    const todaySec = stats.dailyLog[cs.todayStr()] || 0;
+    const activeDays = Object.keys(stats.dailyLog).filter((d) => stats.dailyLog[d] > 0).length;
+
+    $('cultivationSummary').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div>
+          <div class="continue-label">Cảnh giới hiện tại</div>
+          <h2 class="page-title" style="margin-top:2px;">${escapeHtml(info.label)}</h2>
+          <p class="story-meta" style="margin-top:6px;">
+            <span>Tổng thời gian nghe: <strong>${escapeHtml(cs.formatDuration(stats.totalSeconds))}</strong> (${info.totalHours.toFixed(2)} giờ)</span>
+          </p>
+          <p class="story-meta" style="margin-top:4px;">
+            <span>Hôm nay: <strong>${escapeHtml(cs.formatDuration(todaySec))}</strong></span>
+            <span>•</span>
+            <span>Số ngày tu luyện: <strong>${activeDays} ngày</strong></span>
+          </p>
+        </div>
+        <span class="badge" style="font-size:13px;padding:4px 10px;">${info.realmPercent.toFixed(1)}% đại cảnh giới</span>
+      </div>
+
+      <div class="story-progress-bar" style="height:8px;margin-top:14px;">
+        <div class="story-progress-fill" style="width:${info.realmPercent.toFixed(1)}%"></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:13px;color:var(--text-muted);">
+        <span>Lên tầng tiếp theo: còn <strong>${escapeHtml(cs.formatHours(info.hoursToNextStage))}</strong></span>
+        <span>Đột phá <strong>${escapeHtml(info.nextRealmName)}</strong>: còn <strong>${escapeHtml(cs.formatHours(info.hoursToBreakthrough))}</strong></span>
+      </div>
+    `;
+
+    let acc = 0;
+    $('realmRoadmap').innerHTML = cs.REALMS.map((r, i) => {
+      const startH = acc;
+      acc += r.hours;
+      const perStage = (r.hours / 9).toFixed(1);
+      let statusText = 'Chưa đạt';
+      let badgeStyle = '';
+      if (info.totalHours >= acc) {
+        statusText = 'Đã viên mãn';
+        badgeStyle = 'background:var(--accent-soft);color:var(--accent);border-color:var(--accent);';
+      } else if (i === info.realmIndex) {
+        statusText = `Đang tu (Tầng ${info.stage}/9)`;
+        badgeStyle = 'background:var(--accent);color:var(--gold);border-color:var(--gold-dim);';
+      }
+      return `
+        <div class="dict-row">
+          <div>
+            <strong>${i + 1}. ${escapeHtml(r.name)}</strong>
+            <span class="dict-arrow">•</span>
+            <span>${r.hours.toLocaleString('vi-VN')} giờ (9 tầng, ~${perStage}h/tầng)</span>
+          </div>
+          <span class="badge" style="${badgeStyle}">${statusText}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Track real listening time every 5 seconds while TTS is actively playing
+  setInterval(() => {
+    if (!window.TTSEngine || !window.CultivationSystem) return;
+    const st = window.TTSEngine.getState();
+    if (st.isPlaying && !st.isPaused) {
+      window.CultivationSystem.addListenSeconds(5);
+      updateHomeRealmBadge();
+      if (state.currentView === 'cultivation') renderCultivation();
+    }
+  }, 5000);
+
   // Dictionary view
   function renderDictionary() {
     const list = window.AppStorage.getDictionary();
@@ -514,6 +596,8 @@
   function bindEvents() {
     $('btnHome').onclick = () => switchView('library');
     $('btnGoImport').onclick = () => switchView('import');
+    if ($('btnHomeRealm')) $('btnHomeRealm').onclick = () => { renderCultivation(); switchView('cultivation'); };
+    if ($('btnOpenGuideFromCult')) $('btnOpenGuideFromCult').onclick = () => switchView('guide');
     $('btnBackLibrary').onclick = () => {
       renderLibrary();
       switchView('library');
@@ -526,7 +610,8 @@
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.onclick = () => {
         const v = btn.dataset.view;
-        if (v === 'library') renderLibrary();
+        if (v === 'library') { updateHomeRealmBadge(); renderLibrary(); }
+        if (v === 'cultivation') renderCultivation();
         if (v === 'dictionary') renderDictionary();
         switchView(v);
       };
@@ -1027,5 +1112,6 @@
   applySettings();
   initVoices();
   bindEvents();
+  updateHomeRealmBadge();
   loadStories();
 })();

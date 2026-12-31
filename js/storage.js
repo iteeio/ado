@@ -206,6 +206,7 @@ window.AppStorage = (function () {
       progress: getAllProgress(),
       favorites: getFavorites(),
       bookmarks: getBookmarks(),
+      cultivation: window.CultivationSystem ? window.CultivationSystem.getStats() : null,
       userStories
     };
   }
@@ -222,6 +223,9 @@ window.AppStorage = (function () {
     }
     if (Array.isArray(data.bookmarks)) {
       localStorage.setItem(KEYS.BOOKMARKS, JSON.stringify(data.bookmarks));
+    }
+    if (data.cultivation && window.CultivationSystem) {
+      window.CultivationSystem.saveStats(data.cultivation);
     }
     if (Array.isArray(data.userStories)) {
       for (const st of data.userStories) {
