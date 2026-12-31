@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ở đây chẳng có gì đâu</title>
+  <link rel="stylesheet" href="./css/style.css">
+  <style>
+    body {
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .troll-box {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 32px 24px;
+      text-align: center;
+    }
+    .troll-code {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .troll-title {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+    .troll-desc {
+      font-size: 15px;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+    .troll-msg {
+      min-height: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 20px;
+    }
+    .troll-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <main class="troll-box">
+    <div class="troll-code">404 — Không có gì để xem</div>
+    <h1 class="troll-title">Web này chả có gì đâu, bạn vào làm gì?</h1>
+    <p class="troll-desc">
+      Bạn vừa nhập sai mật khẩu 5 lần liên tiếp rồi đấy. Ở đây không có bí mật hay kho báu gì đâu — chỉ là góc nhỏ để nghe truyện cá nhân thôi.
+    </p>
+    <div id="trollMsg" class="troll-msg"></div>
+    <div class="troll-actions">
+      <button type="button" id="btnCheckNothing" class="btn btn-primary">Bấm thử xem có gì giấu không</button>
+      <a href="./index.html" class="btn">Nhớ ra mật khẩu rồi? Quay lại thử</a>
+    </div>
+  </main>
+
+  <script>
+    const lines = [
+      'Đã bảo là chả có gì rồi mà vẫn bấm thử!',
+      'Thật sự trống trơn luôn đó, không đùa đâu.',
+      'Cố bấm nữa cũng chỉ ra mấy dòng chữ này thôi.',
+      'Thôi đi uống miếng nước hoặc hỏi chủ web xin mật khẩu đi bạn ơi.',
+      'Kiên trì thật đấy... nhưng ở đây vẫn không có gì cả.'
+    ];
+    let idx = 0;
+    document.getElementById('btnCheckNothing').onclick = function () {
+      document.getElementById('trollMsg').textContent = lines[idx % lines.length];
+      idx += 1;
+    };
+  </script>
+</body>
+</html>

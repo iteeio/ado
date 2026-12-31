@@ -111,7 +111,7 @@
           } else {
             failCount += 1;
             if (failCount >= MAX_ATTEMPTS) {
-              startCooldown(input, submitBtn, err);
+              window.location.href = './empty.html';
             } else {
               const remain = MAX_ATTEMPTS - failCount;
               if (err) err.textContent = `Mật khẩu không đúng (còn ${remain} lần thử).`;
