@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f766e">
+  <title>AudioTruyen - Đọc & Nghe Truyện Offline</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" id="btnHome" type="button">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </span>
+        <span>AudioTruyen</span>
+      </button>
+
+      <nav class="nav" aria-label="Điều hướng chính">
+        <button class="nav-btn active" data-view="library" type="button">Thư viện</button>
+        <button class="nav-btn" data-view="import" type="button">Thêm truyện</button>
+        <button class="nav-btn" data-view="dictionary" type="button">Từ điển TTS</button>
+        <button class="nav-btn" data-view="settings" type="button">Cài đặt</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIEW 1: LIBRARY -->
+    <section id="view-library">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Thư viện truyện</h1>
+          <p class="page-subtitle">Đọc chữ hoặc nghe audio trực tiếp bằng giọng đọc trình duyệt, lưu tiến độ offline.</p>
+        </div>
+        <button class="btn btn-primary" id="btnGoImport" type="button">Thêm truyện mới</button>
+      </div>
+
+      <div class="toolbar">
+        <input type="search" id="searchInput" class="input search-input" placeholder="Tìm theo tên truyện hoặc tác giả...">
+        <select id="categoryFilter" class="select filter-select" aria-label="Lọc theo thể loại">
+          <option value="all">Tất cả thể loại</option>
+        </select>
+      </div>
+
+      <div id="storyGrid" class="story-grid"></div>
+    </section>
+
+    <!-- VIEW 2: STORY DETAIL -->
+    <section id="view-detail" class="hidden">
+      <div class="page-header">
+        <button class="btn btn-sm" id="btnBackLibrary" type="button">Quay lại thư viện</button>
+        <div id="detailExtraActions"></div>
+      </div>
+      <div id="storyDetailBox" class="detail-box"></div>
+      <h2 class="panel-title">Danh sách chương</h2>
+      <div id="chapterList" class="chapter-list"></div>
+    </section>
+
+    <!-- VIEW 3: READER -->
+    <section id="view-reader" class="hidden">
+      <div class="reader-wrap">
+        <div class="reader-toolbar">
+          <button class="btn btn-sm" id="btnBackDetail" type="button">Mục lục</button>
+          <div class="reader-controls">
+            <button class="btn btn-sm" id="btnFontDec" type="button" title="Giảm cỡ chữ">A-</button>
+            <button class="btn btn-sm" id="btnFontInc" type="button" title="Tăng cỡ chữ">A+</button>
+            <select id="readerThemeSelect" class="select btn-sm" aria-label="Chế độ màu">
+              <option value="light">Nền sáng</option>
+              <option value="sepia">Giấy vàng</option>
+              <option value="dark">Nền tối</option>
+            </select>
+            <button class="btn btn-sm btn-primary" id="btnReadListen" type="button">Nghe chương này</button>
+          </div>
+        </div>
+
+        <div class="reader-header">
+          <div id="readerStoryName" class="reader-story-name"></div>
+          <h1 id="readerChapterTitle" class="reader-chapter-title"></h1>
+        </div>
+
+        <article id="readerContent" class="reader-content"></article>
+
+        <div class="reader-nav">
+          <button class="btn" id="btnPrevChapter" type="button">Chương trước</button>
+          <button class="btn btn-primary" id="btnNextChapter" type="button">Chương tiếp theo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: IMPORT / ADD STORY -->
+    <section id="view-import" class="hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Thêm hoặc nhập truyện</h1>
+          <p class="page-subtitle">Tải file .txt hoặc dán nội dung trực tiếp. Ứng dụng tự động tách chương theo tiêu đề "Chương X".</p>
+        </div>
+      </div>
+
+      <form id="importForm" class="panel form-grid">
+        <div class="form-row">
+          <div class="field">
+            <label for="impTitle">Tên truyện *</label>
+            <input type="text" id="impTitle" class="input" required placeholder="Ví dụ: Phàm Nhân Tu Tiên">
+          </div>
+          <div class="field">
+            <label for="impAuthor">Tác giả</label>
+            <input type="text" id="impAuthor" class="input" placeholder="Ví dụ: Vong Ngữ">
+          </div>
+          <div class="field">
+            <label for="impCategory">Thể loại</label>
+            <input type="text" id="impCategory" class="input" value="Tự thêm" placeholder="Tiên hiệp, Kiếm hiệp, Trinh thám...">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="impDesc">Giới thiệu ngắn</label>
+          <input type="text" id="impDesc" class="input" placeholder="Mô tả ngắn về nội dung truyện">
+        </div>
+
+        <div class="field">
+          <label for="impFile">Chọn file .txt từ máy (tùy chọn)</label>
+          <input type="file" id="impFile" class="input" accept=".txt,text/plain">
+        </div>
+
+        <div class="field">
+          <label for="impContent">Nội dung truyện *</label>
+          <textarea id="impContent" class="textarea" rows="10" required placeholder="Dán nội dung vào đây. Nếu có nhiều chương, hãy bắt đầu mỗi chương bằng dòng: Chương 1: Tên chương..."></textarea>
+        </div>
+
+        <div>
+          <button type="submit" class="btn btn-primary">Lưu vào thư viện offline</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- VIEW 5: TTS DICTIONARY -->
+    <section id="view-dictionary" class="hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Từ điển sửa phát âm TTS</h1>
+          <p class="page-subtitle">Thay thế tự động từ viết tắt, tên nhân vật hoặc từ convert trước khi trình duyệt đọc thành tiếng.</p>
+        </div>
+      </div>
+
+      <form id="dictForm" class="panel form-grid">
+        <div class="form-row">
+          <div class="field">
+            <label for="dictFrom">Từ gốc trong truyện</label>
+            <input type="text" id="dictFrom" class="input" required placeholder="Ví dụ: Main / K / HĐ">
+          </div>
+          <div class="field">
+            <label for="dictTo">Cách đọc thay thế</label>
+            <input type="text" id="dictTo" class="input" required placeholder="Ví dụ: Nhân vật chính / Không / Huynh đệ">
+          </div>
+        </div>
+        <div>
+          <button type="submit" class="btn btn-primary">Thêm quy tắc</button>
+        </div>
+      </form>
+
+      <div class="panel">
+        <h2 class="panel-title">Danh sách quy tắc đang bật</h2>
+        <div id="dictList" class="dict-list"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 6: SETTINGS -->
+    <section id="view-settings" class="hidden">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Cài đặt đọc & nghe</h1>
+          <p class="page-subtitle">Tùy chỉnh giọng đọc, nhạc nền thư giãn và giao diện đọc sách.</p>
+        </div>
+      </div>
+
+      <div class="panel form-grid">
+        <h2 class="panel-title">Giọng đọc (Web Speech API)</h2>
+        <div class="form-row">
+          <div class="field">
+            <label for="voiceSelect">Chọn giọng đọc</label>
+            <select id="voiceSelect" class="select"></select>
+          </div>
+          <div class="field">
+            <label for="rateRange">Tốc độ đọc: <span id="rateValue">1.0x</span></label>
+            <input type="range" id="rateRange" min="0.6" max="2.0" step="0.1" value="1.0" style="width:100%">
+          </div>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:14px;">
+          <input type="checkbox" id="autoNextChapter" checked>
+          Tự động chuyển sang chương tiếp theo khi đọc xong
+        </label>
+      </div>
+
+      <div class="panel form-grid">
+        <h2 class="panel-title">Nhạc nền khi nghe (Chạy offline)</h2>
+        <div class="form-row">
+          <div class="field">
+            <label for="ambientSelect">Âm thanh nền</label>
+            <select id="ambientSelect" class="select">
+              <option value="none">Tắt nhạc nền</option>
+              <option value="rain">Tiếng mưa nhẹ</option>
+              <option value="night">Gió đêm êm dịu</option>
+              <option value="custom">File MP3 từ máy...</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="ambientVolume">Âm lượng nhạc nền: <span id="ambientVolValue">25%</span></label>
+            <input type="range" id="ambientVolume" min="0" max="1" step="0.05" value="0.25" style="width:100%">
+          </div>
+        </div>
+        <div id="customAudioWrap" class="field hidden">
+          <label for="customAudioFile">Chọn file nhạc nền (.mp3, .wav, .ogg)</label>
+          <input type="file" id="customAudioFile" class="input" accept="audio/*">
+        </div>
+      </div>
+
+      <div class="panel form-grid">
+        <h2 class="panel-title">Giao diện đọc chữ</h2>
+        <div class="form-row">
+          <div class="field">
+            <label for="themeSelect">Chế độ màu</label>
+            <select id="themeSelect" class="select">
+              <option value="light">Nền sáng</option>
+              <option value="sepia">Giấy vàng (Sepia)</option>
+              <option value="dark">Nền tối (Ban đêm)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fontSelect">Kiểu chữ đọc truyện</label>
+            <select id="fontSelect" class="select">
+              <option value="serif">Có chân (Serif - đọc sách)</option>
+              <option value="sans">Không chân (Sans-serif)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- PERSISTENT BOTTOM AUDIO PLAYER -->
+  <div id="playerBar" class="player-bar hidden" role="region" aria-label="Trình phát Audio">
+    <div class="player-inner">
+      <div class="player-info">
+        <div id="playerTitle" class="player-title">Chưa phát truyện</div>
+        <div id="playerStatus" class="player-status">Sẵn sàng</div>
+      </div>
+
+      <div class="player-actions">
+        <button class="btn btn-sm" id="btnPlayerPrev" type="button" title="Đoạn trước">Trước</button>
+        <button class="btn btn-sm btn-primary" id="btnPlayerToggle" type="button">Phát</button>
+        <button class="btn btn-sm" id="btnPlayerNext" type="button" title="Đoạn sau">Sau</button>
+        <button class="btn btn-sm" id="btnPlayerStop" type="button" title="Dừng hẳn">Dừng</button>
+      </div>
+
+      <div class="player-extras">
+        <select id="playerRate" class="select" aria-label="Tốc độ">
+          <option value="0.8">0.8x</option>
+          <option value="1.0" selected>1.0x</option>
+          <option value="1.2">1.2x</option>
+          <option value="1.5">1.5x</option>
+          <option value="1.8">1.8x</option>
+        </select>
+        <select id="sleepTimer" class="select" aria-label="Hẹn giờ tắt">
+          <option value="0">Hẹn giờ: Tắt</option>
+          <option value="10">10 phút</option>
+          <option value="20">20 phút</option>
+          <option value="30">30 phút</option>
+          <option value="60">60 phút</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/ambient.js"></script>
+  <script src="./js/tts.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

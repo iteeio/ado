@@ -1,0 +1,549 @@
+(function () {
+  const state = {
+    stories: [],
+    currentView: 'library',
+    activeStory: null,
+    activeChapterIndex: 0,
+    activeParagraphs: [],
+    sleepLeftMin: 0
+  };
+
+  // DOM helpers
+  const $ = (id) => document.getElementById(id);
+  const views = ['library', 'detail', 'reader', 'import', 'dictionary', 'settings'];
+
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function switchView(name) {
+    state.currentView = name;
+    views.forEach((v) => {
+      const sec = $('view-' + v);
+      if (sec) sec.classList.toggle('hidden', v !== name);
+    });
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.view === name);
+    });
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  // Apply saved settings to DOM
+  function applySettings() {
+    const s = window.AppStorage.getSettings();
+    document.documentElement.setAttribute('data-theme', s.theme);
+    document.documentElement.style.setProperty(
+      '--reader-font',
+      s.font === 'sans' ? 'var(--font-sans)' : 'var(--font-serif)'
+    );
+    document.documentElement.style.setProperty('--reader-size', `${s.fontSize}px`);
+
+    $('themeSelect').value = s.theme;
+    $('readerThemeSelect').value = s.theme;
+    $('fontSelect').value = s.font;
+    $('rateRange').value = s.rate;
+    $('rateValue').textContent = `${Number(s.rate).toFixed(1)}x`;
+    $('playerRate').value = String(Number(s.rate).toFixed(1));
+    $('autoNextChapter').checked = !!s.autoNext;
+    $('ambientSelect').value = s.ambient;
+    $('ambientVolume').value = s.ambientVolume;
+    $('ambientVolValue').textContent = `${Math.round(s.ambientVolume * 100)}%`;
+    $('customAudioWrap').classList.toggle('hidden', s.ambient !== 'custom');
+
+    window.AmbientPlayer.setMode(s.ambient);
+    window.AmbientPlayer.setVolume(s.ambientVolume);
+  }
+
+  // Load all stories (sample + IndexedDB)
+  async function loadStories() {
+    const userStories = await window.AppStorage.getUserStories();
+    state.stories = [...userStories.reverse(), ...window.SAMPLE_STORIES];
+    renderCategoryFilter();
+    renderLibrary();
+  }
+
+  function renderCategoryFilter() {
+    const sel = $('categoryFilter');
+    const prev = sel.value || 'all';
+    const cats = Array.from(new Set(state.stories.map((s) => s.category || 'Khác')));
+    sel.innerHTML = '<option value="all">Tất cả thể loại</option>' +
+      cats.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    sel.value = cats.includes(prev) ? prev : 'all';
+  }
+
+  function renderLibrary() {
+    const q = $('searchInput').value.trim().toLowerCase();
+    const cat = $('categoryFilter').value;
+    const grid = $('storyGrid');
+
+    const filtered = state.stories.filter((s) => {
+      const matchCat = cat === 'all' || (s.category || 'Khác') === cat;
+      const matchQ = !q ||
+        s.title.toLowerCase().includes(q) ||
+        (s.author || '').toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="empty-state">Không tìm thấy truyện phù hợp.</div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map((s) => {
+      const prog = window.AppStorage.getStoryProgress(s.id);
+      const progText = prog ? `Đang đọc: Chương ${prog.chapterIndex + 1}/${s.chapters.length}` : `${s.chapters.length} chương`;
+      return `
+        <article class="story-card">
+          <div class="story-card-top">
+            <h2 class="story-title" data-open-story="${escapeHtml(s.id)}">${escapeHtml(s.title)}</h2>
+            <span class="badge">${escapeHtml(s.category || 'Khác')}</span>
+          </div>
+          <div class="story-meta">
+            <span>Tác giả: ${escapeHtml(s.author || 'Chưa rõ')}</span>
+          </div>
+          <p class="story-desc">${escapeHtml(s.description || 'Không có mô tả.')}</p>
+          <div class="story-actions">
+            <span class="progress-hint">${escapeHtml(progText)}</span>
+            <button class="btn btn-sm btn-primary" data-read-story="${escapeHtml(s.id)}" type="button">
+              ${prog ? 'Đọc tiếp' : 'Đọc ngay'}
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  function openStoryDetail(storyId) {
+    const story = state.stories.find((s) => s.id === storyId);
+    if (!story) return;
+    state.activeStory = story;
+
+    const prog = window.AppStorage.getStoryProgress(story.id);
+    const currentChap = prog ? prog.chapterIndex : 0;
+
+    $('storyDetailBox').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div>
+          <h1 class="page-title">${escapeHtml(story.title)}</h1>
+          <div class="story-meta" style="margin-top:6px;">
+            <span>Tác giả: ${escapeHtml(story.author || 'Chưa rõ')}</span>
+            <span>•</span>
+            <span>${escapeHtml(story.category || 'Khác')}</span>
+            <span>•</span>
+            <span>${story.chapters.length} chương</span>
+          </div>
+        </div>
+        <button class="btn btn-primary" id="btnDetailStartRead" type="button">
+          ${prog ? `Đọc tiếp Chương ${currentChap + 1}` : 'Bắt đầu đọc'}
+        </button>
+      </div>
+      <p style="margin-top:14px;color:var(--text-muted);font-size:14px;">${escapeHtml(story.description || '')}</p>
+    `;
+
+    $('btnDetailStartRead').onclick = () => openReader(story.id, currentChap);
+
+    $('detailExtraActions').innerHTML = story.isSample
+      ? ''
+      : `<button class="btn btn-sm btn-danger" id="btnDeleteStory" type="button">Xóa truyện này</button>`;
+
+    const delBtn = $('btnDeleteStory');
+    if (delBtn) {
+      delBtn.onclick = async () => {
+        if (!confirm(`Xóa truyện "${story.title}" khỏi thư viện offline?`)) return;
+        await window.AppStorage.deleteUserStory(story.id);
+        showToast('Đã xóa truyện');
+        await loadStories();
+        switchView('library');
+      };
+    }
+
+    $('chapterList').innerHTML = story.chapters.map((ch, idx) => `
+      <div class="chapter-item ${prog && prog.chapterIndex === idx ? 'current' : ''}" data-chapter-idx="${idx}">
+        <span>${escapeHtml(ch.title)}</span>
+        <span style="font-size:12px;color:var(--text-muted);">Chương ${idx + 1}</span>
+      </div>
+    `).join('');
+
+    switchView('detail');
+  }
+
+  function splitParagraphs(text) {
+    return String(text || '')
+      .split(/\r?\n+/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+  }
+
+  function openReader(storyId, chapterIndex, autoPlay = false) {
+    const story = state.stories.find((s) => s.id === storyId);
+    if (!story) return;
+    const idx = Math.max(0, Math.min(chapterIndex, story.chapters.length - 1));
+
+    state.activeStory = story;
+    state.activeChapterIndex = idx;
+    const chapter = story.chapters[idx];
+    state.activeParagraphs = splitParagraphs(chapter.content);
+
+    window.AppStorage.saveStoryProgress(story.id, idx, 0);
+
+    $('readerStoryName').textContent = story.title;
+    $('readerChapterTitle').textContent = chapter.title;
+    $('readerContent').innerHTML = state.activeParagraphs
+      .map((p, i) => `<p data-p-idx="${i}">${escapeHtml(p)}</p>`)
+      .join('');
+
+    $('btnPrevChapter').disabled = idx <= 0;
+    $('btnNextChapter').disabled = idx >= story.chapters.length - 1;
+
+    switchView('reader');
+
+    if (autoPlay) {
+      startReadingTTS(0);
+    }
+  }
+
+  function startReadingTTS(startIdx = 0) {
+    if (!state.activeStory || !state.activeParagraphs.length) return;
+    const chapter = state.activeStory.chapters[state.activeChapterIndex];
+    $('playerBar').classList.remove('hidden');
+    $('playerTitle').textContent = `${state.activeStory.title} — ${chapter.title}`;
+    window.TTSEngine.start(state.activeParagraphs, startIdx, {
+      storyTitle: state.activeStory.title,
+      chapterTitle: chapter.title
+    });
+  }
+
+  function highlightParagraph(idx) {
+    const nodes = $('readerContent').querySelectorAll('p');
+    nodes.forEach((n, i) => {
+      n.classList.toggle('speaking', i === idx);
+      if (i === idx && state.currentView === 'reader') {
+        n.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
+
+  // Parse imported .txt into chapters
+  function parseChaptersFromText(rawText) {
+    const lines = rawText.split(/\r?\n/);
+    const chapterRegex = /^\s*(?:chương|hồi|chapter|phần)\s+\d+.*$/i;
+    const chapters = [];
+    let currentTitle = 'Chương 1';
+    let buffer = [];
+
+    for (const line of lines) {
+      if (chapterRegex.test(line.trim())) {
+        if (buffer.join('\n').trim()) {
+          chapters.push({ title: currentTitle, content: buffer.join('\n').trim() });
+        }
+        currentTitle = line.trim();
+        buffer = [];
+      } else {
+        buffer.push(line);
+      }
+    }
+    if (buffer.join('\n').trim()) {
+      chapters.push({ title: currentTitle, content: buffer.join('\n').trim() });
+    }
+    return chapters.length ? chapters : [{ title: 'Chương 1', content: rawText.trim() }];
+  }
+
+  // Dictionary view
+  function renderDictionary() {
+    const list = window.AppStorage.getDictionary();
+    const el = $('dictList');
+    if (!list.length) {
+      el.innerHTML = '<div class="empty-state">Chưa có quy tắc nào.</div>';
+      return;
+    }
+    el.innerHTML = list.map((item, idx) => `
+      <div class="dict-row">
+        <div>
+          <strong>${escapeHtml(item.from)}</strong>
+          <span class="dict-arrow">&rarr;</span>
+          <span>${escapeHtml(item.to)}</span>
+        </div>
+        <button class="btn btn-sm btn-danger" data-del-dict="${idx}" type="button">Xóa</button>
+      </div>
+    `).join('');
+  }
+
+  // Populate Web Speech voices
+  function initVoices() {
+    window.TTSEngine.loadVoices((voices) => {
+      const sel = $('voiceSelect');
+      if (!voices.length) {
+        sel.innerHTML = '<option value="">Mặc định trình duyệt</option>';
+        return;
+      }
+      const sorted = [...voices].sort((a, b) => {
+        const aVi = (a.lang || '').toLowerCase().startsWith('vi') ? 0 : 1;
+        const bVi = (b.lang || '').toLowerCase().startsWith('vi') ? 0 : 1;
+        return aVi - bVi;
+      });
+      sel.innerHTML = sorted
+        .map((v) => `<option value="${escapeHtml(v.voiceURI)}">${escapeHtml(v.name)} (${escapeHtml(v.lang)})</option>`)
+        .join('');
+      const s = window.AppStorage.getSettings();
+      if (s.voiceURI && sorted.some((v) => v.voiceURI === s.voiceURI)) {
+        sel.value = s.voiceURI;
+      } else {
+        const vi = sorted.find((v) => (v.lang || '').toLowerCase().startsWith('vi'));
+        if (vi) sel.value = vi.voiceURI;
+      }
+    });
+  }
+
+  // Event bindings
+  function bindEvents() {
+    $('btnHome').onclick = () => switchView('library');
+    $('btnGoImport').onclick = () => switchView('import');
+    $('btnBackLibrary').onclick = () => {
+      renderLibrary();
+      switchView('library');
+    };
+    $('btnBackDetail').onclick = () => {
+      if (state.activeStory) openStoryDetail(state.activeStory.id);
+      else switchView('library');
+    };
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const v = btn.dataset.view;
+        if (v === 'library') renderLibrary();
+        if (v === 'dictionary') renderDictionary();
+        switchView(v);
+      };
+    });
+
+    $('searchInput').oninput = renderLibrary;
+    $('categoryFilter').onchange = renderLibrary;
+
+    $('storyGrid').onclick = (e) => {
+      const openEl = e.target.closest('[data-open-story]');
+      if (openEl) {
+        openStoryDetail(openEl.dataset.openStory);
+        return;
+      }
+      const readEl = e.target.closest('[data-read-story]');
+      if (readEl) {
+        const id = readEl.dataset.readStory;
+        const prog = window.AppStorage.getStoryProgress(id);
+        openReader(id, prog ? prog.chapterIndex : 0);
+      }
+    };
+
+    $('chapterList').onclick = (e) => {
+      const item = e.target.closest('[data-chapter-idx]');
+      if (item && state.activeStory) {
+        openReader(state.activeStory.id, Number(item.dataset.chapterIdx));
+      }
+    };
+
+    // Click any paragraph to start TTS from there
+    $('readerContent').onclick = (e) => {
+      const p = e.target.closest('p[data-p-idx]');
+      if (p) startReadingTTS(Number(p.dataset.pIdx));
+    };
+
+    $('btnReadListen').onclick = () => startReadingTTS(0);
+    $('btnPrevChapter').onclick = () => {
+      if (state.activeStory && state.activeChapterIndex > 0) {
+        window.TTSEngine.stop(false);
+        openReader(state.activeStory.id, state.activeChapterIndex - 1);
+      }
+    };
+    $('btnNextChapter').onclick = () => {
+      if (state.activeStory && state.activeChapterIndex + 1 < state.activeStory.chapters.length) {
+        window.TTSEngine.stop(false);
+        openReader(state.activeStory.id, state.activeChapterIndex + 1);
+      }
+    };
+
+    // Font size & theme in reader
+    $('btnFontDec').onclick = () => {
+      const s = window.AppStorage.getSettings();
+      window.AppStorage.saveSettings({ fontSize: Math.max(14, s.fontSize - 2) });
+      applySettings();
+    };
+    $('btnFontInc').onclick = () => {
+      const s = window.AppStorage.getSettings();
+      window.AppStorage.saveSettings({ fontSize: Math.min(30, s.fontSize + 2) });
+      applySettings();
+    };
+    $('readerThemeSelect').onchange = (e) => {
+      window.AppStorage.saveSettings({ theme: e.target.value });
+      applySettings();
+    };
+
+    // Import form
+    $('impFile').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!$('impTitle').value.trim()) {
+        $('impTitle').value = file.name.replace(/\.txt$/i, '');
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        $('impContent').value = reader.result || '';
+        showToast('Đã nạp nội dung từ file .txt');
+      };
+      reader.readAsText(file, 'utf-8');
+    };
+
+    $('importForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const title = $('impTitle').value.trim();
+      const content = $('impContent').value.trim();
+      if (!title || !content) return;
+
+      const chapters = parseChaptersFromText(content);
+      const newStory = {
+        id: 'user-' + Date.now(),
+        title,
+        author: $('impAuthor').value.trim() || 'Tác giả',
+        category: $('impCategory').value.trim() || 'Tự thêm',
+        description: $('impDesc').value.trim() || `Truyện nhập từ người dùng (${chapters.length} chương).`,
+        isSample: false,
+        chapters
+      };
+
+      await window.AppStorage.saveUserStory(newStory);
+      e.target.reset();
+      $('impCategory').value = 'Tự thêm';
+      showToast(`Đã lưu "${title}" (${chapters.length} chương)`);
+      await loadStories();
+      openStoryDetail(newStory.id);
+    };
+
+    // Dictionary form
+    $('dictForm').onsubmit = (e) => {
+      e.preventDefault();
+      const from = $('dictFrom').value.trim();
+      const to = $('dictTo').value.trim();
+      if (!from) return;
+      const list = window.AppStorage.getDictionary();
+      list.unshift({ from, to });
+      window.AppStorage.saveDictionary(list);
+      e.target.reset();
+      renderDictionary();
+      showToast('Đã thêm quy tắc từ điển');
+    };
+
+    $('dictList').onclick = (e) => {
+      const btn = e.target.closest('[data-del-dict]');
+      if (!btn) return;
+      const list = window.AppStorage.getDictionary();
+      list.splice(Number(btn.dataset.delDict), 1);
+      window.AppStorage.saveDictionary(list);
+      renderDictionary();
+    };
+
+    // Settings
+    $('voiceSelect').onchange = (e) => window.AppStorage.saveSettings({ voiceURI: e.target.value });
+    $('rateRange').oninput = (e) => {
+      window.AppStorage.saveSettings({ rate: Number(e.target.value) });
+      applySettings();
+    };
+    $('autoNextChapter').onchange = (e) => window.AppStorage.saveSettings({ autoNext: e.target.checked });
+    $('themeSelect').onchange = (e) => {
+      window.AppStorage.saveSettings({ theme: e.target.value });
+      applySettings();
+    };
+    $('fontSelect').onchange = (e) => {
+      window.AppStorage.saveSettings({ font: e.target.value });
+      applySettings();
+    };
+    $('ambientSelect').onchange = (e) => {
+      window.AppStorage.saveSettings({ ambient: e.target.value });
+      applySettings();
+    };
+    $('ambientVolume').oninput = (e) => {
+      window.AppStorage.saveSettings({ ambientVolume: Number(e.target.value) });
+      applySettings();
+    };
+    $('customAudioFile').onchange = (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        window.AmbientPlayer.setCustomFile(file);
+        showToast('Đã nạp nhạc nền tùy chọn');
+      }
+    };
+
+    // Bottom Player controls
+    $('btnPlayerToggle').onclick = () => window.TTSEngine.toggle();
+    $('btnPlayerPrev').onclick = () => window.TTSEngine.prev();
+    $('btnPlayerNext').onclick = () => window.TTSEngine.next();
+    $('btnPlayerStop').onclick = () => {
+      window.TTSEngine.stop(true);
+      $('playerBar').classList.add('hidden');
+      $('sleepTimer').value = '0';
+    };
+    $('playerRate').onchange = (e) => {
+      window.AppStorage.saveSettings({ rate: Number(e.target.value) });
+      applySettings();
+      const st = window.TTSEngine.getState();
+      if (st.isPlaying && !st.isPaused) window.TTSEngine.resume();
+    };
+    $('sleepTimer').onchange = (e) => {
+      const mins = Number(e.target.value);
+      window.TTSEngine.setSleepTimer(mins);
+      showToast(mins > 0 ? `Đã hẹn giờ tắt sau ${mins} phút` : 'Đã tắt hẹn giờ');
+    };
+
+    // TTS callbacks
+    window.TTSEngine.setCallbacks({
+      onParagraphChange: (idx) => {
+        highlightParagraph(idx);
+        if (state.activeStory) {
+          window.AppStorage.saveStoryProgress(state.activeStory.id, state.activeChapterIndex, idx);
+        }
+      },
+      onStateChange: ({ isPlaying, isPaused, currentIndex, total }) => {
+        $('btnPlayerToggle').textContent = isPlaying && !isPaused ? 'Tạm dừng' : 'Phát';
+        const timerInfo = state.sleepLeftMin > 0 ? ` • Tắt sau ${state.sleepLeftMin}p` : '';
+        if (isPlaying && !isPaused) {
+          $('playerStatus').textContent = `Đang đọc đoạn ${currentIndex + 1}/${total}${timerInfo}`;
+        } else if (isPaused) {
+          $('playerStatus').textContent = `Đang tạm dừng (đoạn ${currentIndex + 1}/${total})`;
+        } else {
+          $('playerStatus').textContent = 'Đã dừng';
+        }
+      },
+      onChapterEnd: () => {
+        const s = window.AppStorage.getSettings();
+        if (s.autoNext && state.activeStory && state.activeChapterIndex + 1 < state.activeStory.chapters.length) {
+          openReader(state.activeStory.id, state.activeChapterIndex + 1, true);
+        }
+      },
+      onSleepTick: (leftMin) => {
+        state.sleepLeftMin = leftMin;
+      }
+    });
+  }
+
+  // Register Service Worker for offline PWA support
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // Init
+  applySettings();
+  initVoices();
+  bindEvents();
+  loadStories();
+})();
