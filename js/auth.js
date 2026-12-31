@@ -18,6 +18,7 @@
   }
 
   function lockUI() {
+    sessionStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(STORAGE_KEY);
     if (window.TTSEngine) window.TTSEngine.stop(true);
     document.body.classList.add('locked');
@@ -32,8 +33,9 @@
     }
   }
 
-  // Check existing session immediately
-  if (localStorage.getItem(STORAGE_KEY) === EXPECTED_HASH) {
+  // Clear any previous persistent token and check per-tab sessionStorage only
+  localStorage.removeItem(STORAGE_KEY);
+  if (sessionStorage.getItem(STORAGE_KEY) === EXPECTED_HASH) {
     unlockUI();
   }
 
@@ -50,7 +52,7 @@
         if (!pass) return;
         const hash = await sha256Hex(SALT + pass);
         if (hash === EXPECTED_HASH) {
-          localStorage.setItem(STORAGE_KEY, EXPECTED_HASH);
+          sessionStorage.setItem(STORAGE_KEY, EXPECTED_HASH);
           if (err) err.textContent = '';
           unlockUI();
         } else {
