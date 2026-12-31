@@ -75,18 +75,27 @@
         return;
       }
 
-      // If in Reader -> go back to Detail (or Library)
+      // If in Reader -> 1st back goes to Detail (Mục lục) without pushing extra guard,
+      // so the next back from Detail exits the app directly.
       if (state.currentView === 'reader') {
         if (state.activeStory) {
-          openStoryDetail(state.activeStory.id);
+          const id = state.activeStory.id;
+          openStoryDetail(id);
+          // Replace current history entry instead of adding another guard
+          try { history.replaceState({ view: 'detail', exitOnNextBack: true }, ''); } catch {}
         } else {
           switchView('library', false);
-          try { history.pushState({ view: 'library', guard: true }, ''); } catch {}
         }
         return;
       }
 
-      // If in any non-home view -> go back to Library
+      // If in Detail (Mục lục) -> next back exits the app
+      if (state.currentView === 'detail') {
+        history.back();
+        return;
+      }
+
+      // If in any other tab -> go back to Library
       if (state.currentView !== 'library') {
         renderLibrary();
         switchView('library', false);
