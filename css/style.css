@@ -61,6 +61,11 @@
   padding: 0;
 }
 
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 body {
   font-family: var(--font-serif);
   background-color: var(--bg);
@@ -1063,10 +1068,10 @@ body.locked > *:not(#authGate) {
 
 @media (max-width: 640px) {
   body {
-    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
   }
   .topbar-inner {
-    height: 52px;
+    height: 50px;
     padding: 0 12px;
     justify-content: center;
   }
@@ -1076,19 +1081,55 @@ body.locked > *:not(#authGate) {
   .container {
     padding: 14px 12px;
   }
+  .page-header {
+    gap: 10px;
+  }
   .page-title {
     font-size: 19px;
+  }
+  .toolbar {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .search-input,
+  .filter-select {
+    width: 100%;
+    min-width: 0;
+  }
+  .form-row {
+    grid-template-columns: 1fr;
   }
   .story-grid {
     grid-template-columns: 1fr;
     gap: 12px;
   }
+  .story-card {
+    padding: 12px;
+    gap: 10px;
+  }
+  .book-cover {
+    width: 68px;
+    min-width: 68px;
+    height: 102px;
+    padding: 6px 4px;
+  }
+  .story-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .panel,
+  .detail-box {
+    padding: 14px 12px;
+  }
+  .auth-card {
+    padding: 26px 18px 22px;
+  }
   .btn {
-    min-height: 40px;
+    min-height: 38px;
   }
   .btn-sm {
-    min-height: 36px;
-    padding: 6px 10px;
+    min-height: 34px;
+    padding: 5px 10px;
   }
   .reader-controls {
     width: 100%;
@@ -1104,11 +1145,15 @@ body.locked > *:not(#authGate) {
     width: 100%;
   }
   .player-bar {
-    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
   }
   .player-inner {
-    padding: 8px 12px;
+    padding: 8px 10px;
     gap: 8px;
+  }
+  .player-info {
+    min-width: 0;
+    width: 100%;
   }
   .player-actions {
     width: 100%;
@@ -1116,6 +1161,8 @@ body.locked > *:not(#authGate) {
   }
   .player-actions .btn {
     flex: 1;
+    padding: 6px 4px;
+    font-size: 12px;
   }
   .player-extras {
     width: 100%;
@@ -1136,15 +1183,18 @@ body.locked > *:not(#authGate) {
   .mobile-nav .nav-btn {
     border-radius: 0;
     border: none;
-    padding: 8px 4px;
-    font-size: 12px;
+    padding: 8px 2px;
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--gold-dim);
-    min-height: 58px;
+    min-height: 56px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
   }
   .mobile-nav .nav-btn.active {
     background: rgba(230, 198, 135, 0.14);
