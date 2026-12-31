@@ -5,7 +5,10 @@
     activeStory: null,
     activeChapterIndex: 0,
     activeParagraphs: [],
-    sleepLeftMin: 0
+    sleepLeftMin: 0,
+    pendingNextUrl: '',
+    pendingProxyKey: 'allorigins',
+    isLoadingMore: false
   };
 
   // DOM helpers
@@ -154,9 +157,23 @@
 
     $('btnDetailStartRead').onclick = () => openReader(story.id, currentChap);
 
-    $('detailExtraActions').innerHTML = story.isSample
-      ? ''
-      : `<button class="btn btn-sm btn-danger" id="btnDeleteStory" type="button">Xóa truyện này</button>`;
+    const extraBtns = [];
+    if (!story.isSample && story.nextChapterUrl) {
+      extraBtns.push(`<input type="number" id="loadMoreCount" class="input btn-sm" min="1" max="500" value="20" style="width:74px;display:inline-block;" title="Số chương tải thêm">`);
+      extraBtns.push(`<button class="btn btn-sm btn-primary" id="btnLoadMoreDetail" type="button">Tải tiếp chương</button>`);
+    }
+    if (!story.isSample) {
+      extraBtns.push(`<button class="btn btn-sm btn-danger" id="btnDeleteStory" type="button">Xóa truyện này</button>`);
+    }
+    $('detailExtraActions').innerHTML = `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${extraBtns.join('')}</div>`;
+
+    const loadMoreBtn = $('btnLoadMoreDetail');
+    if (loadMoreBtn) {
+      loadMoreBtn.onclick = () => {
+        const count = Number($('loadMoreCount').value) || 20;
+        loadMoreChaptersForStory(story, count, false);
+      };
+    }
 
     const delBtn = $('btnDeleteStory');
     if (delBtn) {
@@ -205,12 +222,70 @@
       .join('');
 
     $('btnPrevChapter').disabled = idx <= 0;
-    $('btnNextChapter').disabled = idx >= story.chapters.length - 1;
+    const isLast = idx >= story.chapters.length - 1;
+    if (isLast && story.nextChapterUrl) {
+      $('btnNextChapter').disabled = false;
+      $('btnNextChapter').textContent = 'Tải tiếp chương mới';
+    } else {
+      $('btnNextChapter').disabled = isLast;
+      $('btnNextChapter').textContent = 'Chương tiếp theo';
+    }
 
     switchView('reader');
 
     if (autoPlay) {
       startReadingTTS(0);
+    }
+  }
+
+  async function loadMoreChaptersForStory(story, count = 20, openNextAfter = false) {
+    if (!story || !story.nextChapterUrl || state.isLoadingMore) return;
+    state.isLoadingMore = true;
+    const prevLen = story.chapters.length;
+    const btnDetail = $('btnLoadMoreDetail');
+    const btnReaderNext = $('btnNextChapter');
+    if (btnDetail) { btnDetail.disabled = true; btnDetail.textContent = 'Đang tải...'; }
+    if (openNextAfter && btnReaderNext) { btnReaderNext.disabled = true; btnReaderNext.textContent = 'Đang tải chương mới...'; }
+
+    try {
+      const { chapters, stoppedReason, nextUrl } = await window.LinkImporter.crawlFromLinks({
+        urls: [story.nextChapterUrl],
+        maxChapters: count,
+        proxyKey: story.proxyKey || 'allorigins',
+        delayMs: 300,
+        onProgress: (msg) => {
+          if (btnDetail) btnDetail.textContent = msg;
+          if (openNextAfter && btnReaderNext) btnReaderNext.textContent = msg;
+        }
+      });
+
+      if (!chapters.length) {
+        showToast(stoppedReason || 'Không tải thêm được chương mới.');
+        return;
+      }
+
+      story.chapters.push(...chapters);
+      story.nextChapterUrl = nextUrl || '';
+      await window.AppStorage.saveUserStory(story);
+      await loadStories();
+      const updated = state.stories.find((s) => s.id === story.id) || story;
+      showToast(`Đã tải thêm ${chapters.length} chương mới (Tổng: ${updated.chapters.length})`);
+
+      if (openNextAfter) {
+        openReader(updated.id, prevLen, false);
+      } else if (state.currentView === 'detail') {
+        openStoryDetail(updated.id);
+      }
+    } catch (err) {
+      showToast(`Lỗi tải tiếp: ${err.message}`);
+    } finally {
+      state.isLoadingMore = false;
+      if (btnDetail) { btnDetail.disabled = false; btnDetail.textContent = 'Tải tiếp chương'; }
+      if (openNextAfter && btnReaderNext) {
+        const isLast = state.activeChapterIndex >= (state.activeStory ? state.activeStory.chapters.length - 1 : 0);
+        btnReaderNext.disabled = isLast && !(state.activeStory && state.activeStory.nextChapterUrl);
+        btnReaderNext.textContent = isLast && state.activeStory && state.activeStory.nextChapterUrl ? 'Tải tiếp chương mới' : 'Chương tiếp theo';
+      }
     }
   }
 
@@ -366,9 +441,13 @@
       }
     };
     $('btnNextChapter').onclick = () => {
-      if (state.activeStory && state.activeChapterIndex + 1 < state.activeStory.chapters.length) {
+      if (!state.activeStory) return;
+      if (state.activeChapterIndex + 1 < state.activeStory.chapters.length) {
         window.TTSEngine.stop(false);
         openReader(state.activeStory.id, state.activeChapterIndex + 1);
+      } else if (state.activeStory.nextChapterUrl) {
+        window.TTSEngine.stop(false);
+        loadMoreChaptersForStory(state.activeStory, 20, true);
       }
     };
 
@@ -407,7 +486,7 @@
       $('fetchStatus').textContent = 'Đang kết nối...';
 
       try {
-        const { chapters, stoppedReason } = await window.LinkImporter.crawlFromLinks({
+        const { chapters, stoppedReason, nextUrl } = await window.LinkImporter.crawlFromLinks({
           urls,
           maxChapters,
           proxyKey,
@@ -420,6 +499,9 @@
           $('fetchStatus').textContent = stoppedReason || 'Không tách được nội dung chương (trang có thể chặn proxy hoặc cấu trúc khác).';
           return;
         }
+
+        state.pendingNextUrl = nextUrl || '';
+        state.pendingProxyKey = proxyKey;
 
         const formatted = window.LinkImporter.formatChaptersToTxt(chapters);
         $('impContent').value = formatted;
@@ -483,9 +565,12 @@
         category: $('impCategory').value.trim() || 'Tự thêm',
         description: $('impDesc').value.trim() || `Truyện nhập từ người dùng (${chapters.length} chương).`,
         isSample: false,
+        nextChapterUrl: state.pendingNextUrl || '',
+        proxyKey: state.pendingProxyKey || 'allorigins',
         chapters
       };
 
+      state.pendingNextUrl = '';
       await window.AppStorage.saveUserStory(newStory);
       e.target.reset();
       $('impCategory').value = 'Tự thêm';

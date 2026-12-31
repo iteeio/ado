@@ -193,7 +193,6 @@ window.LinkImporter = (function () {
       }
       if (visited.has(currentUrl)) break;
       visited.add(currentUrl);
-      lastUrl = currentUrl;
 
       try {
         if (i > 0 && delayMs > 0) await sleep(delayMs, signal);
@@ -204,7 +203,6 @@ window.LinkImporter = (function () {
           chapters.push({ title: extracted.title, content: extracted.content });
         }
         currentUrl = extracted.nextUrl;
-        lastUrl = currentUrl || lastUrl;
       } catch (err) {
         stoppedReason = err.name === 'AbortError'
           ? 'Người dùng đã dừng.'
@@ -213,7 +211,7 @@ window.LinkImporter = (function () {
       }
     }
 
-    return { chapters, stoppedReason, lastUrl };
+    return { chapters, stoppedReason, nextUrl: currentUrl || '' };
   }
 
   function formatChaptersToTxt(chapters) {
