@@ -103,12 +103,54 @@
     sel.value = cats.includes(prev) ? prev : 'all';
   }
 
+  function renderContinueBanner(allProg) {
+    const banner = $('continueBanner');
+    if (!banner) return;
+    const entries = state.stories
+      .filter((s) => allProg[s.id])
+      .sort((a, b) => (allProg[b.id]?.updatedAt || 0) - (allProg[a.id]?.updatedAt || 0));
+
+    if (!entries.length) {
+      banner.classList.add('hidden');
+      return;
+    }
+
+    const latest = entries[0];
+    const prog = allProg[latest.id];
+    const chapIdx = Math.min(prog.chapterIndex || 0, latest.chapters.length - 1);
+    const chapTitle = latest.chapters[chapIdx]?.title || `Chương ${chapIdx + 1}`;
+    const pct = Math.round(((chapIdx + 1) / Math.max(1, latest.chapters.length)) * 100);
+
+    banner.classList.remove('hidden');
+    banner.innerHTML = `
+      <div style="min-width:0;flex:1;">
+        <div class="continue-label">Đang đọc gần đây (${pct}%)</div>
+        <div class="continue-title">${escapeHtml(latest.title)}</div>
+        <div class="continue-meta">${escapeHtml(chapTitle)} • Chương ${chapIdx + 1}/${latest.chapters.length}</div>
+      </div>
+      <div class="continue-actions">
+        <button class="btn btn-sm" id="btnContinueRead" type="button">Đọc tiếp</button>
+        <button class="btn btn-sm btn-primary" id="btnContinueListen" type="button">Nghe tiếp</button>
+      </div>
+    `;
+    $('btnContinueRead').onclick = () => openReader(latest.id, chapIdx, false);
+    $('btnContinueListen').onclick = () => openReader(latest.id, chapIdx, true);
+  }
+
   function renderLibrary() {
     const q = $('searchInput').value.trim().toLowerCase();
     const cat = $('categoryFilter').value;
     const grid = $('storyGrid');
     const favs = window.AppStorage.getFavorites();
     const allProg = window.AppStorage.getAllProgress();
+
+    const summaryEl = $('librarySummary');
+    if (summaryEl) {
+      const readingCount = state.stories.filter((s) => allProg[s.id]).length;
+      summaryEl.textContent = `${state.stories.length} bộ truyện trên kệ • ${readingCount} đang đọc • ${favs.length} yêu thích`;
+    }
+
+    renderContinueBanner(allProg);
 
     let filtered = state.stories.filter((s) => {
       if (state.libraryTab === 'favorites' && !favs.includes(s.id)) return false;
@@ -132,25 +174,35 @@
     grid.innerHTML = filtered.map((s) => {
       const prog = allProg[s.id];
       const isFav = favs.includes(s.id);
-      const progText = prog ? `Đang đọc: Chương ${prog.chapterIndex + 1}/${s.chapters.length}` : `${s.chapters.length} chương`;
+      const pct = prog ? Math.round(((prog.chapterIndex + 1) / Math.max(1, s.chapters.length)) * 100) : 0;
+      const progText = prog ? `Ch. ${prog.chapterIndex + 1}/${s.chapters.length}` : `${s.chapters.length} chương`;
       return `
         <article class="story-card">
-          <div class="story-card-top">
-            <h2 class="story-title" data-open-story="${escapeHtml(s.id)}">${escapeHtml(s.title)}</h2>
-            <button class="fav-btn ${isFav ? 'active' : ''}" data-toggle-fav="${escapeHtml(s.id)}" type="button" title="Yêu thích">
-              ${isFav ? 'Đã thích' : 'Thích'}
-            </button>
+          <div class="book-cover" data-open-story="${escapeHtml(s.id)}" title="Xem mục lục">
+            <div class="book-cover-cat">${escapeHtml(s.category || 'Truyện')}</div>
+            <div class="book-cover-title">${escapeHtml(s.title)}</div>
+            <div class="book-cover-chap">${s.chapters.length} ch.</div>
           </div>
-          <div class="story-meta">
-            <span class="badge">${escapeHtml(s.category || 'Khác')}</span>
-            <span>${escapeHtml(s.author || 'Chưa rõ')}</span>
-          </div>
-          <p class="story-desc">${escapeHtml(s.description || 'Không có mô tả.')}</p>
-          <div class="story-actions">
-            <span class="progress-hint">${escapeHtml(progText)}</span>
-            <button class="btn btn-sm btn-primary" data-read-story="${escapeHtml(s.id)}" type="button">
-              ${prog ? 'Đọc tiếp' : 'Đọc ngay'}
-            </button>
+          <div class="story-body">
+            <div class="story-card-top">
+              <h2 class="story-title" data-open-story="${escapeHtml(s.id)}">${escapeHtml(s.title)}</h2>
+              <button class="fav-btn ${isFav ? 'active' : ''}" data-toggle-fav="${escapeHtml(s.id)}" type="button" title="Yêu thích">
+                ${isFav ? 'Đã thích' : 'Thích'}
+              </button>
+            </div>
+            <div class="story-meta">
+              <span class="badge">${escapeHtml(s.category || 'Khác')}</span>
+              <span>${escapeHtml(s.author || 'Chưa rõ')}</span>
+            </div>
+            <p class="story-desc">${escapeHtml(s.description || 'Không có mô tả.')}</p>
+            ${prog ? `<div class="story-progress-bar"><div class="story-progress-fill" style="width:${pct}%"></div></div>` : ''}
+            <div class="story-actions">
+              <span class="progress-hint">${escapeHtml(progText)}</span>
+              <div class="story-btn-group">
+                <button class="btn btn-sm" data-read-story="${escapeHtml(s.id)}" type="button">Đọc</button>
+                <button class="btn btn-sm btn-primary" data-listen-story="${escapeHtml(s.id)}" type="button">Nghe</button>
+              </div>
+            </div>
           </div>
         </article>
       `;
@@ -508,7 +560,14 @@
       if (readEl) {
         const id = readEl.dataset.readStory;
         const prog = window.AppStorage.getStoryProgress(id);
-        openReader(id, prog ? prog.chapterIndex : 0);
+        openReader(id, prog ? prog.chapterIndex : 0, false);
+        return;
+      }
+      const listenEl = e.target.closest('[data-listen-story]');
+      if (listenEl) {
+        const id = listenEl.dataset.listenStory;
+        const prog = window.AppStorage.getStoryProgress(id);
+        openReader(id, prog ? prog.chapterIndex : 0, true);
       }
     };
 
