@@ -685,6 +685,7 @@ button {
 
 .form-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
@@ -692,6 +693,11 @@ button {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 12px;
+}
+
+.field {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .field label {
@@ -957,6 +963,9 @@ body.locked > *:not(#authGate) {
 .scroll-input-wrap {
   display: flex;
   align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   background: #f5ebd4;
   border-top: 2px solid #8c6239;
   border-bottom: 2px solid #8c6239;
@@ -964,8 +973,9 @@ body.locked > *:not(#authGate) {
 }
 
 .scroll-roller {
-  width: 12px;
-  min-width: 12px;
+  width: 10px;
+  min-width: 10px;
+  flex-shrink: 0;
   background: linear-gradient(90deg, #5c3a24 0%, #a87b4c 50%, #4a2d1b 100%);
   border: 1px solid #3a2315;
   border-radius: 3px;
@@ -973,18 +983,20 @@ body.locked > *:not(#authGate) {
 }
 
 .scroll-input {
-  flex: 1;
+  flex: 1 1 0%;
+  width: 100%;
   min-width: 0;
   border: none;
   background: transparent;
-  padding: 10px 12px;
+  padding: 10px 10px;
   font-size: 16px;
   color: #2a1c12;
   outline: none;
 }
 
 .scroll-toggle {
-  padding: 0 12px;
+  flex-shrink: 0;
+  padding: 0 10px;
   font-size: 13px;
   font-weight: 700;
   color: #7c2d12;
